@@ -95,6 +95,12 @@ from cristopher.tools.google_tools import (
     responder_correo,
     ver_agenda,
 )
+from cristopher.tools.plantillas_tools import (
+    plantilla_aplicar,
+    plantilla_borrar,
+    plantilla_guardar,
+    plantilla_listar,
+)
 from cristopher.tools.huella_tools import (
     huella_ampliar,
     huella_auditar_ahora,
@@ -705,6 +711,85 @@ TOOLS: list[dict[str, Any]] = [
             "required": ["evento_id"],
         },
         "fn": borrar_evento,
+    },
+    {
+        "name": "plantilla_guardar",
+        "description": (
+            "Guarda (o reemplaza entera) una plantilla de horario FIJO que se repite: el "
+            "horario del insti, una rutina semanal. Úsala cuando el usuario te cuente un "
+            "horario que se repite y quiera poder reproducirlo sin dictarlo cada semana. "
+            "Solo guarda la plantilla; para ponerla en el calendario, plantilla_aplicar. "
+            "Para cambiar un bloque, vuelve a guardarla completa con el cambio."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "nombre": {"type": "string", "description": "Nombre corto: 'insti', 'rutina finde'."},
+                "bloques": {
+                    "type": "array",
+                    "description": "Bloques de la plantilla; un mismo bloque puede repetirse varios días.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "dias": {
+                                "type": "array",
+                                "items": {"type": "string"},
+                                "description": "Días: lun, mar, mie, jue, vie, sab, dom.",
+                            },
+                            "inicio": {"type": "string", "description": "Hora 'HH:MM'."},
+                            "fin": {"type": "string", "description": "Hora 'HH:MM'."},
+                            "titulo": {"type": "string", "description": "Título del evento."},
+                            "ubicacion": {"type": "string", "description": "Lugar opcional."},
+                        },
+                        "required": ["dias", "inicio", "fin", "titulo"],
+                    },
+                },
+            },
+            "required": ["nombre", "bloques"],
+        },
+        "fn": plantilla_guardar,
+    },
+    {
+        "name": "plantilla_listar",
+        "description": "Lista las plantillas de horario fijo guardadas y sus bloques.",
+        "parameters": {"type": "object", "properties": {}, "required": []},
+        "fn": plantilla_listar,
+    },
+    {
+        "name": "plantilla_borrar",
+        "description": (
+            "Borra una plantilla de horario guardada. No toca los eventos que ya se "
+            "crearon con ella en el calendario."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {"nombre": {"type": "string", "description": "Plantilla a borrar."}},
+            "required": ["nombre"],
+        },
+        "fn": plantilla_borrar,
+    },
+    {
+        "name": "plantilla_aplicar",
+        "description": (
+            "Pone en el Google Calendar los eventos de una plantilla guardada para un "
+            "rango de fechas ('pon mi horario del insti esta semana', 'aplica el insti "
+            "hasta Navidad'). Salta lo que ya pasó y lo que ya existe, así que repetirla "
+            "no duplica. Pide una sola confirmación para todo el lote. Si no sabes el "
+            "nombre exacto, mira plantilla_listar."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "nombre": {"type": "string", "description": "Plantilla a aplicar."},
+                "desde": {"type": "string", "description": "Primer día 'YYYY-MM-DD'. Vacío = hoy."},
+                "hasta": {
+                    "type": "string",
+                    "description": "Último día 'YYYY-MM-DD' (inclusive). Vacío = 7 días desde 'desde'.",
+                },
+            },
+            "required": ["nombre"],
+        },
+        "fn": plantilla_aplicar,
     },
     {
         "name": "buscar_correos",
