@@ -60,6 +60,13 @@ MODEL = os.getenv("CRISTOPHER_MODEL", "gemini-3.1-flash-lite")
 # calidad (es el mismo modelo de la familia del principal).
 FALLBACK_MODEL = os.getenv("CRISTOPHER_FALLBACK_MODEL", "gemini-3.1-flash-lite-preview")
 
+# Cerebro de EMERGENCIA: solo cuando principal y respaldo dan 500/503 (Google satura la
+# gama flash-lite entera; medido el 16/10/2026: 3.1-lite, 3.1-lite-preview y 3.5-lite
+# en 503 durante minutos mientras la gama flash respondía en 2-3s). Nunca ante un 429:
+# sus 20 peticiones AL DÍA (ver arriba) no sirven como respaldo diario, pero bastan para
+# aguantar una caída de unos pocos turnos con un modelo que enruta bien. "" lo desactiva.
+EMERGENCY_MODEL = os.getenv("CRISTOPHER_EMERGENCY_MODEL", "gemini-3.5-flash")
+
 # Modo de salida: "texto" (REPL) o "voz" (Fase 6). En voz, el pensamiento intermedio
 # NO se verbaliza: solo se habla la respuesta final. El flag deja esto preparado.
 MODO_SALIDA = os.getenv("CRISTOPHER_MODO_SALIDA", "texto").strip().lower()

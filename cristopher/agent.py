@@ -18,7 +18,7 @@ from google import genai
 from google.genai import errors, types
 
 from cristopher import estado_code, estado_diario, personalidad, voz
-from cristopher.config import FALLBACK_MODEL, MODEL, MODO_SERVIDOR, get_api_key
+from cristopher.config import EMERGENCY_MODEL, FALLBACK_MODEL, MODEL, MODO_SERVIDOR, get_api_key
 from cristopher.episodica import get_episodica
 from cristopher.memory import get_memory
 from cristopher.tools import TOOLS, call_tool
@@ -534,6 +534,7 @@ class Cristopher:
         self._config = self._build_config()
         self._on_step = on_step or (lambda kind, text: None)
         # Cadena de cerebros: principal y, si agota cuota, el de respaldo (§8).
+        self._emergencia_hasta = 0.0  # ver _generate/_emergencia
         self._models = [MODEL]
         if FALLBACK_MODEL and FALLBACK_MODEL != MODEL:
             self._models.append(FALLBACK_MODEL)
@@ -581,6 +582,8 @@ class Cristopher:
     # Errores transitorios que merecen reintento: cuota (429), interno (500),
     # saturación (503).
     _RETRYABLE = {429, 500, 503}
+    # Tras caer a EMERGENCY_MODEL, cuánto se sigue en él sin volver a probar los lite.
+    _EMERGENCIA_SEGUNDOS = 120
 
     @staticmethod
     def _es_cuota_diaria(exc) -> bool:
@@ -693,6 +696,10 @@ class Cristopher:
 
         Devuelve el Content del paso ya agregado desde el stream (ver
         `_consumir_stream`), no el objeto de respuesta crudo del SDK."""
+        # En plena caída, cada paso volvería a pagar ~8s de reintentos lite antes de
+        # llegar a la emergencia: durante un rato se va directo a ella.
+        if time.time() < self._emergencia_hasta:
+            return self._emergencia(contents, 503, None)
         today = datetime.date.today()
         start = 1 if (self._degraded_date == today and len(self._models) > 1) else 0
         if start > 0:
@@ -754,8 +761,33 @@ class Cristopher:
                             f"[fallback] {model}: {code} → {self._models[mi + 1]}",
                         )
                         break
+                    if code in (500, 503):
+                        return self._emergencia(contents, code, exc)
                     raise self._clean_error(code, diaria) from exc
         raise self._clean_error(last_code, last_diaria)
+
+    def _emergencia(self, contents: list[types.Content], code: int, exc: Exception) -> types.Content:
+        """Último recurso cuando TODA la cadena da 500/503 (servicio saturado, no
+        cuota): un intento con EMERGENCY_MODEL, de otra gama y con muy poca cuota
+        diaria, así que nunca se usa ante un 429. Si también falla, el error dice
+        cuál de las dos cosas pasó."""
+        if not EMERGENCY_MODEL or EMERGENCY_MODEL in self._models:
+            raise self._clean_error(code) from exc
+        if time.time() >= self._emergencia_hasta:
+            # Solo al ENTRAR: renovarla en cada paso la dejaría abierta para siempre
+            # y nunca se volvería a probar los lite.
+            self._emergencia_hasta = time.time() + self._EMERGENCIA_SEGUNDOS
+            self._emit("observation", f"[emergencia] modelos lite en {code} → {EMERGENCY_MODEL}")
+        try:
+            return self._consumir_stream(EMERGENCY_MODEL, contents)
+        except errors.APIError as exc2:
+            self._emergencia_hasta = 0.0
+            if getattr(exc2, "code", None) == 429:
+                raise RuntimeError(
+                    f"Los modelos de Gemini están saturados ({code}) y el de emergencia "
+                    f"({EMERGENCY_MODEL}) ya gastó su cuota de hoy. Prueba de nuevo en un rato."
+                ) from exc2
+            raise self._clean_error(code) from exc2
 
     def _registrar_episodio_turno(self, user_message: str) -> None:
         """Registra el turno del usuario como episodio en la línea de tiempo, sin
