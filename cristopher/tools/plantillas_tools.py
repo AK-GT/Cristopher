@@ -2,8 +2,10 @@
 
 `plantilla_aplicar` crea en Google Calendar las ocurrencias de una plantilla en un
 rango. Salta lo que ya pasó y lo que ya existe (mismo título a la misma hora), para
-que aplicarla dos veces no duplique nada. Pasa por el gate de confirmación (§9) con
-UNA sola pregunta para todo el lote, no una por evento.
+que aplicarla dos veces no duplique nada. Crea SIN confirmación (decisión explícita del
+usuario, igual que `crear_evento`). A diferencia de `crear_evento`, un solape NO frena:
+una plantilla es el horario fijo real (el insti va a pasar igual), así que se crea todo y
+los choques se devuelven para que el modelo se los cuente al usuario.
 """
 
 from __future__ import annotations
@@ -11,7 +13,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from cristopher import calendario, plantillas_calendario as plantillas
-from cristopher.tools.google_tools import _confirm, _error_calendario, _mostrar_calendario
+from cristopher.tools.google_tools import _error_calendario, _mostrar_calendario
 
 # Tope por aplicación: cada evento es una llamada a la API de Google.
 MAX_EVENTOS = 200
@@ -98,18 +100,6 @@ def plantilla_aplicar(nombre: str, desde: str = "", hasta: str = "") -> str:
         for e in existentes:
             if e["ocupa"] and e["inicio"] < o["fin"] and e["fin"] > o["inicio"]:
                 choques.append(f"  {o['inicio']:%d/%m %H:%M} {o['titulo']} ⟷ {e['titulo']}")
-    muestra = [calendario.fmt_evento({**o, "id": "nuevo", "todo_el_dia": False})
-               .replace("- [id:nuevo] ", "- ") for o in nuevas[:15]]
-    if len(nuevas) > 15:
-        muestra.append(f"… y {len(nuevas) - 15} más.")
-    preview = (f"Plantilla '{nombre}' del {ini:%d/%m} al {fin:%d/%m}: {len(nuevas)} eventos"
-               + (f" ({repetidas} ya existían, se saltan)" if repetidas else "") + "\n"
-               + "\n".join(muestra)
-               + ("\n⚠ SE SOLAPAN:\n" + "\n".join(choques[:10]) if choques else ""))
-    _mostrar_calendario(nuevas[0]["inicio"].date())
-    if not _confirm(f"¿Aplicar esta plantilla al calendario?\n{preview}\n"):
-        return "Aplicación CANCELADA por el usuario. No se creó nada."
-
     creados, fallos = 0, []
     for o in nuevas:
         try:
@@ -119,6 +109,9 @@ def plantilla_aplicar(nombre: str, desde: str = "", hasta: str = "") -> str:
             fallos.append(f"{o['inicio']:%d/%m %H:%M} {o['titulo']}: {exc}")
     resumen = f"Plantilla '{nombre}' aplicada: {creados} eventos creados"
     resumen += f", {repetidas} ya existían." if repetidas else "."
+    if choques:
+        resumen += "\n⚠ Se solapan (díselo al usuario):\n" + "\n".join(choques[:10])
     if fallos:
         resumen += f"\nFALLARON {len(fallos)}:\n" + "\n".join(fallos[:10])
+    _mostrar_calendario(nuevas[0]["inicio"].date())
     return resumen

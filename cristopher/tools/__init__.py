@@ -627,10 +627,14 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "buscar_hueco",
         "description": (
-            "Busca huecos LIBRES en el calendario (franja 8:00-22:00) de al menos cierta "
-            "duración. Úsala cuando el usuario quiera saber dónde le cabe algo o pida "
-            "agendar sin decir hora ('búscame una hora libre esta semana para el "
-            "gimnasio'); luego propón un hueco y crea con crear_evento."
+            "Busca huecos LIBRES en el calendario de al menos cierta duración, y devuelve "
+            "también lo que YA hay en ese rango (incluidos días completos como exámenes o "
+            "viajes). Úsala cuando el usuario quiera saber dónde le cabe algo, pida "
+            "agendar sin decir hora, o quiera organizar/repartir varias cosas en su "
+            "semana: planifica SOBRE lo que ya existe, nunca encima. Si vas a crear "
+            "varios eventos, ten en cuenta los que acabas de crear (ya no son hueco). "
+            "Respeta horas razonables: ajusta hora_desde/hora_hasta si el usuario "
+            "lo indica."
         ),
         "parameters": {
             "type": "object",
@@ -641,6 +645,8 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "description": "'YYYY-MM-DD' (inclusive) o ISO. Vacío = ese día si 'desde' es un día, o 7 días.",
                 },
+                "hora_desde": {"type": "integer", "description": "Primera hora del día en que buscar (0-23, por defecto 8)."},
+                "hora_hasta": {"type": "integer", "description": "Hora del día en que dejar de buscar (1-24, por defecto 22)."},
             },
             "required": [],
         },
@@ -649,9 +655,10 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "crear_evento",
         "description": (
-            "Crea un evento en el Google Calendar principal. SIEMPRE pide confirmación "
-            "del usuario antes de crear (acción con efectos) y el borrador avisa si se "
-            "solapa con algo. 'inicio'/'fin' en ISO 8601 ya resuelto (p. ej. "
+            "Crea un evento en el Google Calendar principal DIRECTAMENTE, sin pedir "
+            "confirmación. Si se solapa con otro evento NO lo crea y te devuelve el "
+            "choque: cuéntaselo al usuario y propón otra hora; solo repite con "
+            "permitir_solape=true si él quiere solaparlo. 'inicio'/'fin' en ISO 8601 ya resuelto (p. ej. "
             "'2026-07-17T10:00:00'), nunca lenguaje natural. Sin 'fin' dura 1 hora. "
             "Para día completo pasa solo la fecha ('2026-07-17')."
         ),
@@ -670,6 +677,10 @@ TOOLS: list[dict[str, Any]] = [
                 "descripcion": {"type": "string", "description": "Descripción opcional."},
                 "ubicacion": {"type": "string", "description": "Lugar opcional."},
                 "todo_el_dia": {"type": "boolean", "description": "Evento de día completo."},
+                "permitir_solape": {
+                    "type": "boolean",
+                    "description": "Crear aunque choque con otro evento. Solo si el usuario lo quiere.",
+                },
             },
             "required": ["titulo", "inicio"],
         },
@@ -739,7 +750,7 @@ TOOLS: list[dict[str, Any]] = [
                             "inicio": {"type": "string", "description": "Hora 'HH:MM'."},
                             "fin": {"type": "string", "description": "Hora 'HH:MM'."},
                             "titulo": {"type": "string", "description": "Título del evento."},
-                            "ubicacion": {"type": "string", "description": "Lugar opcional."},
+                            "ubicacion": {"type": "string", "description": "Lugar opcional (academia, aula…); va aquí, no en el título."},
                         },
                         "required": ["dias", "inicio", "fin", "titulo"],
                     },
@@ -774,7 +785,8 @@ TOOLS: list[dict[str, Any]] = [
             "Pone en el Google Calendar los eventos de una plantilla guardada para un "
             "rango de fechas ('pon mi horario del insti esta semana', 'aplica el insti "
             "hasta Navidad'). Salta lo que ya pasó y lo que ya existe, así que repetirla "
-            "no duplica. Pide una sola confirmación para todo el lote. Si no sabes el "
+            "no duplica. Crea directamente, sin confirmación, y te devuelve los solapes "
+            "que haya para que se los cuentes al usuario. Si no sabes el "
             "nombre exacto, mira plantilla_listar."
         ),
         "parameters": {

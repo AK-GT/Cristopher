@@ -65,6 +65,8 @@ def inicio_de_dia(d: date) -> datetime:
 
 
 def a_las(d: date, hora: int) -> datetime:
+    if hora >= 24:  # fin de franja "hasta las 24" = medianoche del día siguiente
+        return inicio_de_dia(d + timedelta(days=1))
     return datetime(d.year, d.month, d.day, hora).astimezone()
 
 

@@ -155,26 +155,44 @@ def ver_agenda(desde: str = "", hasta: str = "", n: int = 10) -> str:
     return "\n".join(calendario.fmt_evento(e) for e in eventos)
 
 
-def buscar_hueco(duracion_min: int = 60, desde: str = "", hasta: str = "") -> str:
-    """Huecos libres (8:00-22:00) de al menos `duracion_min` minutos.
+def buscar_hueco(duracion_min: int = 60, desde: str = "", hasta: str = "",
+                 hora_desde: int = 8, hora_hasta: int = 22) -> str:
+    """Huecos libres de al menos `duracion_min` minutos dentro de la franja diaria, y
+    lo que YA hay en el rango. Devolver solo los huecos dejaba al modelo planificando a
+    ciegas: no veía qué rodea cada hueco ni los días completos (examen, viaje), que no
+    bloquean huecos pero sí importan al organizar.
 
     Args:
         duracion_min: minutos que necesita la cosa a agendar (por defecto 60).
         desde: inicio de la búsqueda ('YYYY-MM-DD' o ISO). Vacío = ahora.
         hasta: fin (fecha inclusive o ISO). Vacío = ese día si 'desde' es un día, o 7 días.
+        hora_desde: primera hora del día en que buscar (por defecto 8).
+        hora_hasta: hora del día en que dejar de buscar (por defecto 22).
     """
     try:
+        h0, h1 = int(hora_desde), int(hora_hasta)
+        if not (0 <= h0 < h1 <= 24):
+            raise ValueError(f"franja horaria no válida: {h0}-{h1}")
         ini, fin = _rango(desde, hasta, dias_por_defecto=7)
-        huecos = calendario.huecos_libres(ini, fin, duracion_min)
+        eventos = calendario.eventos_rango(ini, fin)
+        huecos = calendario.huecos_libres(ini, fin, duracion_min, (h0, h1), eventos)
     except Exception as exc:
         return _error_calendario(exc, "buscar huecos")
     _mostrar_calendario(max(ini, calendario.ahora()).date())
-    if not huecos:
-        return f"Sin huecos de {duracion_min} min entre {ini:%d/%m} y {fin:%d/%m} (franja 8:00-22:00)."
-    lineas = [calendario.fmt_hueco(a, b) for a, b in huecos[:20]]
-    if len(huecos) > 20:
-        lineas.append(f"… y {len(huecos) - 20} huecos más.")
-    return f"Huecos libres de al menos {duracion_min} min:\n" + "\n".join(lineas)
+    franja = f"franja {h0}:00-{h1}:00"
+    if huecos:
+        lineas = [calendario.fmt_hueco(a, b) for a, b in huecos[:20]]
+        if len(huecos) > 20:
+            lineas.append(f"… y {len(huecos) - 20} huecos más.")
+        out = f"Huecos libres de al menos {duracion_min} min ({franja}):\n" + "\n".join(lineas)
+    else:
+        out = f"Sin huecos de {duracion_min} min entre {ini:%d/%m} y {fin:%d/%m} ({franja})."
+    if eventos:
+        out += ("\n\nYa agendado en ese rango (planifica alrededor):\n"
+                + "\n".join(calendario.fmt_evento(e) for e in eventos[:40]))
+        if len(eventos) > 40:
+            out += f"\n… y {len(eventos) - 40} eventos más (usa ver_agenda para verlos)."
+    return out
 
 
 # --- Gmail (lectura) ----------------------------------------------------------
@@ -250,11 +268,12 @@ def _resolver_fechas(inicio: str, fin: str, todo_el_dia: bool,
 
 def crear_evento(
     titulo: str, inicio: str, fin: str = "", descripcion: str = "", ubicacion: str = "",
-    todo_el_dia: bool = False,
+    todo_el_dia: bool = False, permitir_solape: bool = False,
 ) -> str:
-    """Crea un evento en el Google Calendar principal, PERO solo tras confirmación
-    humana explícita (§9). Muestra el borrador (con los solapes que haya) y pide OK.
-    Si no se confirma, NO crea.
+    """Crea un evento en el Google Calendar principal SIN pedir confirmación: decisión
+    explícita del usuario (crear es local a su agenda y se deshace borrando). Como ya no
+    hay un humano mirando el borrador, el freno es código: si se solapa con algo que
+    ocupa, NO crea y devuelve el choque, salvo `permitir_solape`.
 
     Args:
         titulo: título del evento.
@@ -263,27 +282,26 @@ def crear_evento(
         descripcion: descripción opcional.
         ubicacion: lugar opcional.
         todo_el_dia: evento de día completo.
+        permitir_solape: crear aunque choque con otro evento.
     """
     try:
         ini, f, todo_el_dia = _resolver_fechas(inicio, fin, todo_el_dia, timedelta(hours=1))
+        choques = [] if todo_el_dia or permitir_solape else calendario.solapes(ini, f)
     except Exception as exc:
-        return _error_calendario(exc, "interpretar las fechas")
-    borrador = {"id": "nuevo", "titulo": titulo, "inicio": ini, "fin": f,
-                "todo_el_dia": todo_el_dia, "ubicacion": ubicacion}
-    preview = (
-        calendario.fmt_evento(borrador).replace("- [id:nuevo] ", "")
-        + (f"\nDescripción: {descripcion}" if descripcion else "")
-        + ("" if todo_el_dia else _bloque_solapes(ini, f))
-    )
-    _mostrar_calendario(ini.date(), _borrador_json(borrador))
-    if not _confirm(f"¿Crear este evento en el calendario?\n{preview}\n"):
-        _mostrar_calendario(ini.date())  # quita el fantasma de la pantalla
-        return "Creación CANCELADA por el usuario. No se creó nada."
-
+        return _error_calendario(exc, "preparar el evento")
+    if choques:
+        _mostrar_calendario(ini.date())
+        return (
+            f"NO creado: {ini:%d/%m %H:%M}–{f:%H:%M} '{titulo}' se solapa con:\n"
+            + "\n".join(calendario.fmt_evento(e) for e in choques)
+            + "\nDíselo al usuario y propón otra hora (buscar_hueco), o repite con "
+            "permitir_solape=true solo si él quiere solaparlo."
+        )
     try:
         creado = calendario.crear(titulo, ini, f, todo_el_dia, descripcion, ubicacion)
     except Exception as exc:
         return _error_calendario(exc, "crear el evento")
+    _mostrar_calendario(ini.date())
     return f"Evento creado:\n{calendario.fmt_evento(creado)}"
 
 
