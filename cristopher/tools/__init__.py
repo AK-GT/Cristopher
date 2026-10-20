@@ -122,6 +122,14 @@ from cristopher.tools.tareas_tools import (
     tarea_crear,
     tarea_listar,
 )
+from cristopher.tools.torre_tools import (
+    enlace_abrir,
+    enlace_borrar,
+    enlace_guardar,
+    proyecto_borrar,
+    proyecto_guardar,
+    torre_ver,
+)
 from cristopher.tools.episodica_tools import (
     episodio_borrar,
     episodio_registrar,
@@ -1747,6 +1755,108 @@ TOOLS: list[dict[str, Any]] = [
             "required": ["id"],
         },
         "fn": tarea_borrar,
+    },
+    # --- Torre de Control (proyectos y sus conversaciones de Claude) -------------
+    {
+        "name": "torre_ver",
+        "description": (
+            "Torre de control de PROYECTOS del usuario (frentes abiertos con estado, "
+            "siguiente paso y enlaces a sus conversaciones de Claude). Sin proyecto: "
+            "resumen de todos; con proyecto: su estado, siguiente paso y enlaces. Para "
+            "'¿en qué me quedé con X?'. No son tareas ni notas."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "proyecto": {"type": "string", "description": "Nombre del proyecto (vacío = todos)."},
+            },
+            "required": [],
+        },
+        "fn": torre_ver,
+    },
+    {
+        "name": "proyecto_guardar",
+        "description": (
+            "Crea un proyecto en la torre de control o actualiza su estado (activo, "
+            "pausa, bloqueado, terminado) y su siguiente paso. Solo cambia lo que pases."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "nombre": {"type": "string", "description": "Nombre del proyecto."},
+                "estado": {"type": "string", "description": "activo, pausa, bloqueado o terminado."},
+                "siguiente": {"type": "string", "description": "Siguiente paso concreto."},
+            },
+            "required": ["nombre"],
+        },
+        "fn": proyecto_guardar,
+    },
+    {
+        "name": "proyecto_borrar",
+        "description": "Borra un proyecto de la torre de control con todos sus enlaces (pide confirmación).",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "nombre": {"type": "string", "description": "Nombre del proyecto."},
+            },
+            "required": ["nombre"],
+        },
+        "fn": proyecto_borrar,
+    },
+    {
+        "name": "enlace_guardar",
+        "description": (
+            "Guarda en un proyecto de la torre un enlace (chat de claude.ai, sesión de "
+            "Claude Code, repo, web). Si el usuario dice 'lo que he copiado', obtén la "
+            "URL antes con leer_portapapeles."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "proyecto": {"type": "string", "description": "Nombre del proyecto."},
+                "url": {"type": "string", "description": "Enlace http(s)."},
+                "titulo": {"type": "string", "description": "Título corto."},
+                "nota": {"type": "string", "description": "En qué punto se quedó."},
+                "principal": {
+                    "type": "boolean",
+                    "description": "True si es la conversación principal del proyecto.",
+                },
+            },
+            "required": ["proyecto", "url"],
+        },
+        "fn": enlace_guardar,
+    },
+    {
+        "name": "enlace_borrar",
+        "description": "Quita un enlace de un proyecto de la torre (por URL o parte del título).",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "proyecto": {"type": "string", "description": "Nombre del proyecto."},
+                "url_o_titulo": {"type": "string", "description": "URL exacta o parte del título."},
+            },
+            "required": ["proyecto", "url_o_titulo"],
+        },
+        "fn": enlace_borrar,
+    },
+    {
+        "name": "enlace_abrir",
+        "description": (
+            "Abre la conversación de un proyecto ('abre/continúa la conversación de X'): "
+            "la principal, u otra si se nombra. Desde el móvil devuelve el enlace."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "proyecto": {"type": "string", "description": "Nombre del proyecto."},
+                "conversacion": {
+                    "type": "string",
+                    "description": "Parte del título de otra conversación (vacío = la principal).",
+                },
+            },
+            "required": ["proyecto"],
+        },
+        "fn": enlace_abrir,
     },
     # --- Memoria episódica (línea de tiempo de eventos con fecha) ---------------
     {

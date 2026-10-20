@@ -252,6 +252,7 @@ def _procesar(
     if es_whatsapp:
         set_confirmer(lambda p: _whatsapp_confirm(p, chat_id))
         set_confirmer_texto(lambda p: _whatsapp_confirm_texto(p, chat_id))
+    estado.set_turno_remoto(es_whatsapp)
 
     bus.set_tarea(texto)
     bus.log("user", texto)
@@ -311,6 +312,7 @@ def _procesar(
     finally:
         if heartbeat:
             heartbeat.cancel()
+        estado.set_turno_remoto(False)
         if es_whatsapp:
             _confirmadores_por_defecto()
 

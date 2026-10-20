@@ -24,3 +24,18 @@ def desactivar() -> None:
 
 def esta_activo() -> bool:
     return _modo_voz
+
+
+# Turno en curso disparado desde el móvil (WhatsApp): nadie está delante del PC, así
+# que las tools que abren algo en pantalla (enlace_abrir) devuelven el enlace en su
+# lugar. Lo pone hud/__main__.py::_procesar al empezar el turno y lo quita al acabar.
+_turno_remoto: bool = False
+
+
+def set_turno_remoto(valor: bool) -> None:
+    global _turno_remoto
+    _turno_remoto = valor
+
+
+def es_turno_remoto() -> bool:
+    return _turno_remoto
