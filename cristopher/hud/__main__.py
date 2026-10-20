@@ -22,7 +22,7 @@ import uuid
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 from cristopher import bus, estado, estado_auto, voz
 from cristopher.agent import Cristopher, split_final
@@ -671,6 +671,11 @@ def _torre_json() -> dict:
         proyectos = torre.listar()
         for p in proyectos:
             p["enlaces"] = [{**e, "tipo": tipo_enlace(e["url"])} for e in torre.enlaces(p["id"])]
+            # Sin rutas de disco hacia el navegador: cada archivo se pide por su id.
+            p["archivos"] = [
+                {k: a[k] for k in ("id", "nombre", "mime", "bytes", "creado")}
+                for a in torre.archivos(p["id"])
+            ]
         return {"ok": True, "proyectos": proyectos}
     except Exception as exc:
         return {"ok": False, "error": str(exc), "proyectos": []}
@@ -685,9 +690,34 @@ def _torre_post(accion: str, data: dict) -> dict:
         texto = torre_tools.enlace_guardar(
             s("proyecto"), s("url"), s("titulo"), s("nota"), bool(data.get("principal"))
         )
-    else:  # "enlace/borrar"
+    elif accion == "enlace/borrar":
         texto = torre_tools.enlace_borrar(s("proyecto"), s("url"))
+    elif accion == "archivo/borrar":
+        texto = torre_tools.archivo_borrar(s("proyecto"), "#" + s("id"))
+    else:  # "archivo": subida desde el HUD, en base64 dentro del JSON (como /enviar_media)
+        from cristopher.torre import get_torre
+        try:
+            pid, real = get_torre().resolver(s("proyecto"))
+            a = get_torre().guardar_archivo(
+                pid, s("nombre"), base64.b64decode(data.get("datos_b64") or "", validate=True), s("mime")
+            )
+            texto = f"Archivo '{a['nombre']}' guardado en '{real}'."
+        except Exception as exc:
+            texto = f"ERROR: {exc}"
     return {"ok": not texto.startswith(("ERROR", "No hay")), "texto": texto}
+
+
+def _torre_archivo(archivo_id: int):
+    """(bytes, mime, nombre) de un archivo de la torre, o None. Solo por id: una ruta
+    venida del navegador nunca toca el disco."""
+    from cristopher.torre import get_torre
+    a = get_torre().archivo(archivo_id)
+    if a is None:
+        return None
+    try:
+        return Path(a["ruta_absoluta"]).read_bytes(), a["mime"], a["nombre"]
+    except OSError:
+        return None
 
 
 def _tareas_listar() -> dict:
@@ -797,6 +827,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(_tareas_listar())
         if self.path == "/torre":
             return self._json(_torre_json())
+        if self.path.startswith("/torre/archivo?"):
+            return self._torre_archivo_get()
         if self.path.startswith("/calendario?"):
             qs = parse_qs(urlparse(self.path).query)
             desde = (qs.get("desde") or [""])[0]
@@ -830,6 +862,23 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(data)
+
+    def _torre_archivo_get(self):
+        qs = parse_qs(urlparse(self.path).query)
+        try:
+            hallado = _torre_archivo(int((qs.get("id") or [""])[0]))
+        except ValueError:
+            hallado = None
+        if hallado is None:
+            return self.send_error(404)
+        datos, mime, nombre = hallado
+        self.send_response(200)
+        self.send_header("Content-Type", mime or "application/octet-stream")
+        self.send_header("Content-Length", str(len(datos)))
+        # inline: PDF e imágenes se ven en el propio navegador; el resto se descarga.
+        self.send_header("Content-Disposition", f"inline; filename*=UTF-8''{quote(nombre)}")
+        self.end_headers()
+        self.wfile.write(datos)
 
     def _json(self, obj):
         data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -935,7 +984,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(_modo_calendario_set(bool(self._body_json().get("activo"))))
         if self.path == "/modo_torre":
             return self._json(_modo_torre_set(bool(self._body_json().get("activo"))))
-        if self.path in ("/torre/proyecto", "/torre/enlace", "/torre/enlace/borrar"):
+        if self.path in ("/torre/proyecto", "/torre/enlace", "/torre/enlace/borrar",
+                         "/torre/archivo", "/torre/archivo/borrar"):
             return self._json(_torre_post(self.path.removeprefix("/torre/"), self._body_json()))
         if self.path == "/modo_voz":
             return self._post_modo_voz()

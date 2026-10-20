@@ -1360,6 +1360,44 @@ body[data-modo="torre"] .hud-torre{display:flex; flex-direction:column; gap:var(
 .torre-pie{display:flex; justify-content:space-between; align-items:center; gap:8px}
 .torre-vacio{padding:24px; color:var(--steel); font-size:12px; text-align:center}
 .torre-error{color:var(--danger); font-size:11px}
+.torre-aviso{color:var(--cyan-bright); font-family:var(--mono); font-size:11px}
+
+/* ---- Archivos: portada, fechas, arrastrar ---- */
+.torre-portada{
+  display:block; width:calc(100% + 28px); margin:-12px -14px 0; height:120px; object-fit:cover;
+  border-radius:var(--r) var(--r) 0 0; cursor:zoom-in; opacity:.9;
+}
+.torre-fecha{font-family:var(--mono); font-size:9.5px; color:var(--steel); white-space:nowrap}
+.torre-mas{font-size:11px; color:var(--steel-2); padding:3px 2px; cursor:pointer}
+.torre-mas:hover{color:var(--cyan-glow)}
+.torre-nombre[data-acc="ampliar"]{cursor:zoom-in}
+.torre-tarjeta.soltando{border-color:var(--cyan); box-shadow:0 0 0 1px var(--cyan) inset; background:rgba(255,138,61,.08)}
+
+/* ---- Vista ampliada: la tarjeta a pantalla casi completa ---- */
+.torre-detalle-fondo{
+  position:fixed; inset:0; z-index:20; background:rgba(3,5,9,.72);
+  display:flex; align-items:center; justify-content:center; padding:4vh 16px;
+}
+.torre-detalle{
+  width:min(920px, 100%); max-height:100%; overflow-y:auto; gap:12px; padding:18px 22px;
+  background:rgba(8,11,17,.97); border-color:var(--line-cyan);
+}
+.torre-detalle.terminado{opacity:1}
+.torre-detalle h4{
+  margin:8px 0 0; font-size:10px; font-weight:600; letter-spacing:.24em; text-transform:uppercase; color:var(--steel);
+}
+.torre-inicial.grande{width:42px; height:42px; font-size:19px}
+.torre-nombre.grande{font-size:19px}
+.torre-nombre.grande small{display:block; font-family:var(--mono); font-size:10px; color:var(--steel); margin-top:3px}
+.torre-galeria{display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:10px}
+.torre-galeria figure{margin:0; border:1px solid var(--line); border-radius:var(--r); overflow:hidden; background:rgba(5,8,13,.6)}
+.torre-galeria img{display:block; width:100%; height:130px; object-fit:cover}
+.torre-galeria figcaption{display:flex; align-items:center; gap:6px; padding:4px 4px 4px 8px; font-size:10.5px; color:var(--text)}
+.torre-galeria figcaption span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.torre-soltar{
+  border:1px dashed var(--line-cyan); border-radius:var(--r); padding:14px; text-align:center;
+  font-size:11px; color:var(--steel-2);
+}
 
 /* ---------- 13. Accesibilidad / responsive ---------- */
 @media (prefers-reduced-motion:reduce){

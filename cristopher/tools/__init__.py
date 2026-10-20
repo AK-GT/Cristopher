@@ -123,6 +123,8 @@ from cristopher.tools.tareas_tools import (
     tarea_listar,
 )
 from cristopher.tools.torre_tools import (
+    archivo_borrar,
+    archivo_guardar,
     desactivar_modo_torre,
     enlace_abrir,
     enlace_borrar,
@@ -1763,7 +1765,8 @@ TOOLS: list[dict[str, Any]] = [
         "description": (
             "Torre de control de PROYECTOS del usuario (frentes abiertos con estado, "
             "siguiente paso y enlaces a sus conversaciones de Claude). Sin proyecto: "
-            "resumen de todos; con proyecto: su estado, siguiente paso y enlaces. Para "
+            "resumen de todos; con proyecto: su estado, siguiente paso, enlaces y "
+            "archivos (con su ruta, para leerlos con read_file). Para "
             "'¿en qué me quedé con X?'. No son tareas ni notas."
         ),
         "parameters": {
@@ -1844,7 +1847,8 @@ TOOLS: list[dict[str, Any]] = [
         "name": "enlace_abrir",
         "description": (
             "Abre la conversación de un proyecto ('abre/continúa la conversación de X'): "
-            "la principal, u otra si se nombra. Desde el móvil devuelve el enlace."
+            "la principal, u otra conversación o archivo del proyecto si se nombra. "
+            "Desde el móvil devuelve el enlace."
         ),
         "parameters": {
             "type": "object",
@@ -1852,12 +1856,46 @@ TOOLS: list[dict[str, Any]] = [
                 "proyecto": {"type": "string", "description": "Nombre del proyecto."},
                 "conversacion": {
                     "type": "string",
-                    "description": "Parte del título de otra conversación (vacío = la principal).",
+                    "description": (
+                        "Parte del título de otra conversación, o nombre de un archivo "
+                        "(vacío = la principal)."
+                    ),
                 },
             },
             "required": ["proyecto"],
         },
         "fn": enlace_abrir,
+    },
+    {
+        "name": "archivo_guardar",
+        "description": (
+            "Guarda una COPIA de un archivo del disco (PDF, imagen, documento…) en un "
+            "proyecto de la torre. Para un adjunto de WhatsApp o del HUD, usa la ruta en "
+            "disco que viene en el mensaje."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "proyecto": {"type": "string", "description": "Nombre del proyecto."},
+                "ruta": {"type": "string", "description": "Ruta del archivo en el disco."},
+                "nombre": {"type": "string", "description": "Nombre con que guardarlo (vacío = el original)."},
+            },
+            "required": ["proyecto", "ruta"],
+        },
+        "fn": archivo_guardar,
+    },
+    {
+        "name": "archivo_borrar",
+        "description": "Quita un archivo de un proyecto de la torre (por nombre o #N de torre_ver).",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "proyecto": {"type": "string", "description": "Nombre del proyecto."},
+                "archivo": {"type": "string", "description": "Nombre del archivo o su #N."},
+            },
+            "required": ["proyecto", "archivo"],
+        },
+        "fn": archivo_borrar,
     },
     {
         "name": "desactivar_modo_torre",
