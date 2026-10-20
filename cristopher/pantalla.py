@@ -1,4 +1,4 @@
-"""Pantalla dedicada del HUD: qué modo la ocupa (code, redes o calendario).
+"""Pantalla dedicada del HUD: qué modo la ocupa (code, redes, calendario o torre).
 
 Los tres modos comparten el mismo hueco del HUD (body[data-modo] en style.css) y son
 mutuamente excluyentes. Antes la exclusión code↔redes estaba copiada a mano en cada
@@ -11,12 +11,13 @@ estado_calendario) porque otros módulos los leen directamente."""
 
 from __future__ import annotations
 
-from cristopher import bus, estado_calendario, estado_code, estado_redes
+from cristopher import bus, estado_calendario, estado_code, estado_redes, estado_torre
 
 _MODOS = {
     "code": (estado_code, bus.set_modo_code),
     "redes": (estado_redes, bus.set_modo_redes),
     "calendario": (estado_calendario, bus.set_modo_calendario),
+    "torre": (estado_torre, bus.set_modo_torre),
 }
 
 

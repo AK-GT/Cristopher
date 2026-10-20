@@ -33,6 +33,7 @@ _estado: dict[str, Any] = {
     "modo_code": False,           # snapshot de estado_code.esta_activo() (Cristopher Code)
     "modo_redes": False,          # snapshot de estado_redes.esta_activo() (Modo redes)
     "modo_calendario": False,     # snapshot de estado_calendario.esta_activo()
+    "modo_torre": False,          # snapshot de estado_torre.esta_activo()
     # Arranca leyendo el flag real (CRISTOPHER_MODO_SALIDA=voz lo pone a True), no un
     # False fijo: el toggle del HUD debe reflejar el estado, no imponerlo.
     "modo_voz": estado_voz.esta_activo(),
@@ -147,6 +148,18 @@ def calendario_foco(fecha: str, borrador: dict | None = None) -> None:
 def calendario_cambio() -> None:
     """Se creó/movió/borró un evento: la pantalla recarga al momento."""
     _emit("calendario_cambio", None)
+
+
+def set_modo_torre(activo: bool) -> None:
+    """Flag del Modo torre (Torre de Control de proyectos). Lo mueve pantalla.py."""
+    with _LOCK:
+        _estado["modo_torre"] = activo
+    _emit("modo_torre", activo)
+
+
+def torre_cambio() -> None:
+    """Se guardó/borró un proyecto o enlace: la pantalla de la torre recarga."""
+    _emit("torre_cambio", None)
 
 
 def set_modo_voz(activo: bool) -> None:

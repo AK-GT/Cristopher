@@ -25,6 +25,25 @@ ESTADOS = ("activo", "pausa", "bloqueado", "terminado")
 COLORES = ("#2F55E4", "#D2543A", "#1F8A55", "#B0379A", "#C98A00", "#0E8CA8", "#6B49D6", "#4B5568")
 
 
+# Callback de "algo cambió" (lo engancha el HUD a bus.torre_cambio, igual que
+# calendario.set_on_cambio): así lo guardado por voz aparece en pantalla sin recargar.
+# torre.py no importa el bus para no atarse al HUD.
+_on_cambio = None
+
+
+def set_on_cambio(cb) -> None:
+    global _on_cambio
+    _on_cambio = cb
+
+
+def _avisar() -> None:
+    if _on_cambio is not None:
+        try:
+            _on_cambio()
+        except Exception:
+            pass
+
+
 def _now() -> str:
     return datetime.now().isoformat(timespec="seconds")
 
@@ -134,16 +153,19 @@ class Torre:
                     (nombre, estado or "activo", siguiente, color or COLORES[n % len(COLORES)],
                      ahora, ahora),
                 )
-                return True, nombre
-            pid, nombre_real = fila
-            if estado:
-                self._conn.execute("UPDATE torre_proyectos SET estado=? WHERE id=?", (estado, pid))
-            if siguiente:
-                self._conn.execute("UPDATE torre_proyectos SET siguiente=? WHERE id=?", (siguiente, pid))
-            if color:
-                self._conn.execute("UPDATE torre_proyectos SET color=? WHERE id=?", (color, pid))
-            self._conn.execute("UPDATE torre_proyectos SET actualizado=? WHERE id=?", (ahora, pid))
-            return False, nombre_real
+                resultado = True, nombre
+            else:
+                pid, nombre_real = fila
+                if estado:
+                    self._conn.execute("UPDATE torre_proyectos SET estado=? WHERE id=?", (estado, pid))
+                if siguiente:
+                    self._conn.execute("UPDATE torre_proyectos SET siguiente=? WHERE id=?", (siguiente, pid))
+                if color:
+                    self._conn.execute("UPDATE torre_proyectos SET color=? WHERE id=?", (color, pid))
+                self._conn.execute("UPDATE torre_proyectos SET actualizado=? WHERE id=?", (ahora, pid))
+                resultado = False, nombre_real
+        _avisar()
+        return resultado
 
     def borrar_proyecto(self, proyecto_id: int) -> int:
         """Borra el proyecto y sus enlaces. Devuelve cuántos enlaces se fueron con él."""
@@ -152,7 +174,8 @@ class Torre:
                 "DELETE FROM torre_enlaces WHERE proyecto_id=?", (proyecto_id,)
             ).rowcount
             self._conn.execute("DELETE FROM torre_proyectos WHERE id=?", (proyecto_id,))
-            return n
+        _avisar()
+        return n
 
     def listar(self) -> list[dict]:
         """Todos los proyectos con su nº de enlaces y si tienen principal."""
@@ -211,7 +234,8 @@ class Torre:
             self._conn.execute(
                 "UPDATE torre_proyectos SET actualizado=? WHERE id=?", (_now(), proyecto_id)
             )
-            return fila is None
+        _avisar()
+        return fila is None
 
     def _buscar_enlace(self, proyecto_id: int, texto: str) -> Optional[dict]:
         """El enlace cuya URL sea `texto`, o cuyo título/nota lo contenga (sin acentos).
@@ -241,6 +265,7 @@ class Torre:
             return None
         with self._lock, self._conn:
             self._conn.execute("DELETE FROM torre_enlaces WHERE id=?", (e["id"],))
+        _avisar()
         return e
 
 

@@ -4,6 +4,9 @@ Un proyecto es un frente abierto con estado, siguiente paso y enlaces (chats de
 claude.ai, sesiones de Claude Code, repos) — distinto de una tarea (algo que hacer) o
 una nota. Persistencia en `cristopher.torre`. Sin gate de confirmación salvo
 `proyecto_borrar` (pierde todos sus enlaces de golpe): son datos locales.
+
+Ver, crear y guardar enlaces abren ELLAS MISMAS la pantalla de la torre en el HUD
+(`mostrar`), como hacen las tools de calendario: sin gastar un paso del bucle en abrirla.
 """
 
 from __future__ import annotations
@@ -15,6 +18,16 @@ from cristopher.config import MODO_SERVIDOR
 from cristopher.torre import ESTADOS, get_torre, tipo_enlace
 
 _ICONOS = {"activo": "🟢", "pausa": "🟡", "bloqueado": "🔴", "terminado": "⚪"}
+
+
+def mostrar() -> None:
+    """Abre la pantalla de la torre en el HUD. Nunca debe tumbar la tool que la llama:
+    si el HUD no está, el bus simplemente no tiene oyentes."""
+    try:
+        from cristopher import pantalla
+        pantalla.activar("torre")
+    except Exception:
+        pass
 
 
 def _fmt_enlace(e: dict) -> str:
@@ -31,6 +44,7 @@ def torre_ver(proyecto: str = "") -> str:
         proyecto: nombre del proyecto (vacío = todos).
     """
     torre = get_torre()
+    mostrar()
     if not (proyecto or "").strip():
         proyectos = torre.listar()
         if not proyectos:
@@ -74,6 +88,7 @@ def proyecto_guardar(nombre: str, estado: str = "", siguiente: str = "") -> str:
     if est and est not in ESTADOS:
         return f"ERROR: estado {estado!r} no válido. Usa uno de: {', '.join(ESTADOS)}"
     creado, real = get_torre().guardar_proyecto(nombre, est, (siguiente or "").strip())
+    mostrar()
     return f"Proyecto '{real}' {'creado' if creado else 'actualizado'}.\n" + torre_ver(real)
 
 
@@ -118,6 +133,7 @@ def enlace_guardar(
     except ValueError as exc:
         return f"ERROR: {exc}"
     nuevo = torre.guardar_enlace(pid, url, (titulo or "").strip(), (nota or "").strip(), bool(principal))
+    mostrar()
     que = "guardado" if nuevo else "ya estaba; actualizado"
     extra = " como conversación principal" if principal else ""
     return f"Enlace {que} en '{real}'{extra}: [{tipo_enlace(url)}] {titulo or url}"
@@ -167,3 +183,10 @@ def enlace_abrir(proyecto: str, conversacion: str = "") -> str:
     except Exception as exc:
         return f"ERROR al abrir el navegador ({exc}). Enlace: {e['url']}"
     return f"Abierto '{titulo}' de {real}: {e['url']}"
+
+
+def desactivar_modo_torre() -> str:
+    """Cierra la pantalla de la torre de control y vuelve al HUD normal."""
+    from cristopher import pantalla
+    pantalla.desactivar("torre")
+    return "Pantalla de la torre de control cerrada."

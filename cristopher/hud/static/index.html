@@ -33,6 +33,7 @@
       <button type="button" id="code-toggle" class="edit-toggle" title="Modo code (gestión de sesiones)">🔴</button>
       <button type="button" id="redes-toggle" class="edit-toggle" title="Modo redes (YouTube/Instagram/TikTok)">🟣</button>
       <button type="button" id="calendario-toggle" class="edit-toggle" title="Calendario (agenda semana/mes)">📅</button>
+      <button type="button" id="torre-toggle" class="edit-toggle" title="Torre de control (proyectos y sus conversaciones)">🗼</button>
       <button type="button" id="seguro-preview-toggle" class="edit-toggle" title="Vista de cámara (Modo Seguro)">📷</button>
       <button type="button" id="reiniciar-toggle" class="edit-toggle" title="Reinicio total (mata y relanza el proceso)">🔁</button>
       <button type="button" id="edit-toggle" class="edit-toggle" title="Editar distribución (E)">⚙</button>
@@ -331,6 +332,33 @@
         </form>
       </div>
     </div>
+
+    <!-- Modo torre: Torre de Control de proyectos, solo visible con
+         body[data-modo="torre"]. Comparte hueco con code/redes/calendario (pantalla.py).
+         Barra (contadores, filtro, nuevo proyecto) · rejilla de tarjetas que pinta
+         torre.js · chat espejo, igual que el calendario. -->
+    <div class="hud-torre">
+      <div class="torre-barra panel">
+        <i class="bracket"></i>
+        <span class="cal-barra-titulo">TORRE DE CONTROL</span>
+        <span class="torre-cuentas" id="torre-cuentas"></span>
+        <div class="torre-filtros" id="torre-filtros"></div>
+        <form class="torre-nuevo" id="torre-nuevo" autocomplete="off">
+          <input id="torre-nuevo-nombre" type="text" placeholder="Nuevo proyecto…" maxlength="60" />
+          <button type="submit" class="cal-btn">+ crear</button>
+        </form>
+      </div>
+      <div class="torre-cuerpo panel" id="torre-cuerpo"><i class="bracket"></i></div>
+      <div class="redes-chat cal-chat panel">
+        <i class="bracket"></i>
+        <div class="log redes-chat-log" id="torre-chat-log"></div>
+        <form class="input" id="torre-form" autocomplete="off">
+          <span class="prompt">›</span>
+          <input id="torre-entrada" type="text" placeholder="Pídeme algo sobre tus proyectos…" />
+          <button type="submit">enviar</button>
+        </form>
+      </div>
+    </div>
   </div>
 
   <!-- Toolbar de distribuciones (solo visible en modo edición) -->
@@ -449,6 +477,7 @@
   <script src="code.js"></script>
   <script src="redes.js"></script>
   <script src="calendario.js"></script>
+  <script src="torre.js"></script>
   <script src="bg.js"></script>
 </body>
 </html>

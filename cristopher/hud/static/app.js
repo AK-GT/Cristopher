@@ -553,6 +553,9 @@
   // Modo calendario: tercer modo de la misma pantalla (pantalla.py), color verde.
   let modoCalendario = false;
   const CAL_COL = 0x3DDC97;
+  // Modo torre (Torre de Control de proyectos): cuarto modo, color naranja.
+  let modoTorre = false;
+  const TORRE_COL = 0xFF8A3D;
   // Modo Control Total (Fase 4): mismo mecanismo, color azul, independiente de
   // modoCode (ver setModoControlTotal más abajo) — si algún día coexistieran,
   // modoCode manda (orden de la línea de abajo), caso raro sin resolver a propósito.
@@ -583,7 +586,7 @@
     // code, el rojo manda sobre el color del estado (reposo/pensando/…); en Modo
     // Control Total (Fase 4), el azul manda igual salvo que modo code esté activo.
     targetCol.set(modoCode ? CODE_COL : (modoRedes ? REDES_COL : (modoCalendario ? CAL_COL
-      : (modoControlTotal ? CONTROL_COL : target.col))));
+      : (modoTorre ? TORRE_COL : (modoControlTotal ? CONTROL_COL : target.col)))));
     U.uCol.value.lerp(targetCol, 0.04);
 
     flash *= 0.9;  // decae solo (destello de un solo disparo al entrar en "pensando")
@@ -661,7 +664,7 @@
     // modoCode manda si ambos llegaran a estar true por una carrera rara — la
     // exclusión mutua real vive en el backend (hud/__main__.py), esto es defensivo.
     document.body.dataset.modo = modoCode ? "code" : (modoRedes ? "redes"
-      : (modoCalendario ? "calendario" : "normal"));
+      : (modoCalendario ? "calendario" : (modoTorre ? "torre" : "normal")));
   }
   function setModo(activo) {
     modoCode = !!activo;
@@ -680,6 +683,12 @@
     modoCalendario = !!activo;
     _actualizarDatasetModo();
     window.__hudCalendarioSetModo && window.__hudCalendarioSetModo(modoCalendario);
+  }
+  // Modo torre: mismo mecanismo; torre.js carga los proyectos al entrar.
+  function setModoTorre(activo) {
+    modoTorre = !!activo;
+    _actualizarDatasetModo();
+    window.__hudTorreSetModo && window.__hudTorreSetModo(modoTorre);
   }
   // Modo Control Total (Fase 4): mismo mecanismo que setModo, atributo booleano
   // INDEPENDIENTE (data-control-total, no data-modo — no reemplaza al modo code,
@@ -757,6 +766,7 @@
     // Por eso se refleja Y se sigue pintando abajo, sin el `return` de arriba.
     window.__hudRedesLog && window.__hudRedesLog(e);
     window.__hudCalendarioLog && window.__hudCalendarioLog(e);   // mismo espejo
+    window.__hudTorreLog && window.__hudTorreLog(e);             // y el de la torre
     const d = document.createElement("div");
     d.className = "l " + e.kind;
     const pref = { user: "tú", answer: "CRIS", thought: "···", tool_call: "→", observation: "obs", error: "!!" }[e.kind] || e.kind;
@@ -771,6 +781,7 @@
     setModo(s.modo_code);
     setModoRedes(s.modo_redes);
     setModoCalendario(s.modo_calendario);
+    setModoTorre(s.modo_torre);
     setModoVoz(s.modo_voz);
     setModoAuto(s.modo_auto);
     setModoControlTotal(s.control_total);
@@ -814,6 +825,8 @@
         case "modo_calendario": setModoCalendario(m.datos); break;
         case "calendario_foco": window.__hudCalendarioFoco && window.__hudCalendarioFoco(m.datos); break;
         case "calendario_cambio": window.__hudCalendarioCambio && window.__hudCalendarioCambio(); break;
+        case "modo_torre": setModoTorre(m.datos); break;
+        case "torre_cambio": window.__hudTorreCambio && window.__hudTorreCambio(); break;
         case "modo_voz": setModoVoz(m.datos); break;
         case "modo_auto": setModoAuto(m.datos); break;
         // Abrir/cerrar la vista de cámara pedido desde el chat o por voz (tools

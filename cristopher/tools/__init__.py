@@ -123,6 +123,7 @@ from cristopher.tools.tareas_tools import (
     tarea_listar,
 )
 from cristopher.tools.torre_tools import (
+    desactivar_modo_torre,
     enlace_abrir,
     enlace_borrar,
     enlace_guardar,
@@ -1858,6 +1859,15 @@ TOOLS: list[dict[str, Any]] = [
         },
         "fn": enlace_abrir,
     },
+    {
+        "name": "desactivar_modo_torre",
+        "description": (
+            "Cierra la pantalla de la torre de control en el HUD ('cierra la torre', "
+            "'ya está'). Para abrirla usa torre_ver, que ya la muestra."
+        ),
+        "parameters": {"type": "object", "properties": {}, "required": []},
+        "fn": desactivar_modo_torre,
+    },
     # --- Memoria episódica (línea de tiempo de eventos con fecha) ---------------
     {
         "name": "episodio_registrar",
@@ -3276,6 +3286,7 @@ _SOLO_ESCRITORIO: frozenset[str] = frozenset({
     # Pantallas dedicadas del HUD y Control Total.
     "activar_modo_code", "desactivar_modo_code", "activar_modo_redes",
     "desactivar_modo_redes", "activar_modo_calendario", "desactivar_modo_calendario",
+    "desactivar_modo_torre",
     "activar_control_total", "desactivar_control_total",
     # Control del PC.
     "leer_portapapeles", "capturar_pantalla", "capturar_ventana_activa",

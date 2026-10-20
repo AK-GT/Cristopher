@@ -1278,6 +1278,89 @@ body[data-modo="calendario"] .hud-calendario{
 .cal-mas{font-size:10px; color:var(--steel); padding-left:5px}
 .cal-cargando{padding:18px; color:var(--steel); font-size:11px; font-style:italic}
 
+/* ---------- 12e. Modo torre (Torre de Control de proyectos) ---------- */
+/* Skin naranja, mismo mecanismo que §12d: los cuatro modos comparten body[data-modo]
+   y son mutuamente excluyentes (pantalla.py). Barra y chat reutilizan las clases del
+   calendario/redes; aquí solo va la rejilla de tarjetas. */
+body[data-modo="torre"]{
+  --cyan:#FF8A3D;
+  --cyan-bright:#FFB27D;
+  --cyan-glow:#FFA060;
+  --line-cyan:rgba(255,138,61,.28);
+}
+body[data-modo="torre"] .hud-normal-widget{display:none !important}
+body[data-modo="torre"] .core{
+  position:fixed; bottom:20px; right:20px; top:auto; width:132px; height:132px; z-index:3;
+  padding:0; border:none; background:none; box-shadow:none; pointer-events:none;
+  grid-area:auto !important;
+}
+body[data-modo="torre"] .core .bracket,
+body[data-modo="torre"] .core::before,
+body[data-modo="torre"] .core::after,
+body[data-modo="torre"] .core .widget-drag,
+body[data-modo="torre"] .core .widget-resize,
+body[data-modo="torre"] .core .widget-remove,
+body[data-modo="torre"] .core .core-caption{display:none}
+
+.hud-torre{display:none; grid-column:1/13; grid-row:2/15}
+body[data-modo="torre"] .hud-torre{display:flex; flex-direction:column; gap:var(--gap); min-height:0}
+
+.torre-barra{display:flex; align-items:center; gap:12px; padding:10px 17px; flex:0 0 auto; flex-wrap:wrap}
+.torre-cuentas{font-family:var(--mono); font-size:11px; color:var(--steel-2)}
+.torre-cuentas b{color:var(--cyan-bright); font-weight:500}
+.torre-filtros{display:flex; gap:6px}
+.torre-nuevo{margin-left:auto; display:flex; gap:6px}
+.torre-nuevo input, .torre-tarjeta input, .torre-tarjeta select{
+  height:28px; padding:0 9px; border-radius:var(--r); border:1px solid var(--line);
+  background:rgba(5,8,13,.6); color:var(--text-hi); font-family:var(--mono); font-size:11px; min-width:0;
+}
+.torre-nuevo input:focus, .torre-tarjeta input:focus{outline:none; border-color:var(--line-cyan)}
+
+.torre-cuerpo{flex:1; min-height:0; overflow-y:auto; padding:14px}
+.torre-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:var(--gap); align-items:start}
+.torre-tarjeta{
+  border:1px solid var(--line); border-radius:var(--r); background:rgba(5,8,13,.45);
+  display:flex; flex-direction:column; gap:10px; padding:12px 14px; min-width:0;
+}
+.torre-tarjeta.terminado{opacity:.6}
+.torre-cab{display:flex; align-items:center; gap:10px}
+.torre-inicial{
+  width:30px; height:30px; flex:none; border-radius:var(--r); display:grid; place-items:center;
+  color:#fff; font-weight:600; font-size:14px;
+}
+.torre-nombre{flex:1; min-width:0; font-size:14px; color:var(--text-hi); overflow-wrap:anywhere}
+.torre-sig{
+  font-size:12px; color:var(--text); padding:7px 9px; border-radius:var(--r);
+  background:rgba(140,165,184,.06); cursor:text;
+}
+.torre-sig small{display:block; font-size:9px; letter-spacing:.2em; text-transform:uppercase; color:var(--steel)}
+.torre-sig.vacio{color:var(--steel); font-style:italic}
+.torre-continuar{
+  display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:var(--r);
+  background:rgba(255,138,61,.16); border:1px solid rgba(255,138,61,.5);
+  color:var(--text-hi); text-decoration:none; font-size:12.5px;
+  transition:background .15s var(--ease);
+}
+.torre-continuar:hover{background:rgba(255,138,61,.28)}
+.torre-continuar span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.torre-continuar small{font-family:var(--mono); font-size:9.5px; color:var(--cyan-bright)}
+.torre-enlaces{display:flex; flex-direction:column; gap:2px}
+.torre-enlace{display:flex; align-items:center; gap:8px; padding:4px 2px; font-size:11.5px; min-width:0}
+.torre-enlace a{flex:1; min-width:0; color:var(--text); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.torre-enlace a:hover{color:var(--cyan-glow)}
+.torre-tipo{
+  font-family:var(--mono); font-size:9px; text-transform:uppercase; letter-spacing:.06em;
+  border:1px solid var(--line); border-radius:2px; padding:1px 5px; color:var(--steel-2); min-width:58px; text-align:center;
+}
+.torre-icono{background:none; border:0; color:var(--steel); cursor:pointer; padding:2px 4px; font-size:12px}
+.torre-icono:hover{color:var(--cyan-glow)}
+.torre-form-enlace{display:flex; flex-direction:column; gap:6px}
+.torre-form-enlace[hidden]{display:none}
+.torre-form-enlace label{font-size:11px; color:var(--steel-2); display:flex; gap:6px; align-items:center}
+.torre-pie{display:flex; justify-content:space-between; align-items:center; gap:8px}
+.torre-vacio{padding:24px; color:var(--steel); font-size:12px; text-align:center}
+.torre-error{color:var(--danger); font-size:11px}
+
 /* ---------- 13. Accesibilidad / responsive ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important; animation-iteration-count:1 !important}
@@ -1305,6 +1388,9 @@ body[data-modo="calendario"] .hud-calendario{
   .cal-barra{flex-wrap:wrap}
   .cal-cuerpo{min-height:60vh; overflow-x:auto}
   .cal-sem-cab, .cal-sem-dia-entero, .cal-sem-rejilla{min-width:640px}
+  .torre-grid{grid-template-columns:1fr}
+  .torre-nuevo{margin-left:0; width:100%}
+  .torre-nuevo input{flex:1}
   /* Sin ancho que repartir, la ampliación vuelve a ser cara arriba / detalle debajo. */
   .redes-tarjeta.abierta{flex-direction:column}
   .redes-tarjeta.abierta .redes-cara{flex:0 0 auto; padding-right:0; border-right:none}

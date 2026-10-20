@@ -653,6 +653,43 @@ def _redes_refrescar_json() -> dict:
     return redes_dashboard.refrescar_todo()
 
 
+# --- Modo torre: Torre de Control de proyectos ---------------------------------
+# Directo en el hilo HTTP, como /tareas: torre.py tiene su propio lock. Los POST pasan
+# por las MISMAS funciones que las tools (validación de URL/estado y resolución de
+# nombres en un solo sitio); borrar un proyecto no se ofrece aquí: va por voz con su
+# confirmación (§9).
+def _modo_torre_set(activo: bool) -> dict:
+    from cristopher import pantalla
+    (pantalla.activar if activo else pantalla.desactivar)("torre")
+    return {"ok": True, "activo": activo}
+
+
+def _torre_json() -> dict:
+    try:
+        from cristopher.torre import get_torre, tipo_enlace
+        torre = get_torre()
+        proyectos = torre.listar()
+        for p in proyectos:
+            p["enlaces"] = [{**e, "tipo": tipo_enlace(e["url"])} for e in torre.enlaces(p["id"])]
+        return {"ok": True, "proyectos": proyectos}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc), "proyectos": []}
+
+
+def _torre_post(accion: str, data: dict) -> dict:
+    from cristopher.tools import torre_tools
+    s = lambda k: str(data.get(k) or "")
+    if accion == "proyecto":
+        texto = torre_tools.proyecto_guardar(s("nombre"), s("estado"), s("siguiente"))
+    elif accion == "enlace":
+        texto = torre_tools.enlace_guardar(
+            s("proyecto"), s("url"), s("titulo"), s("nota"), bool(data.get("principal"))
+        )
+    else:  # "enlace/borrar"
+        texto = torre_tools.enlace_borrar(s("proyecto"), s("url"))
+    return {"ok": not texto.startswith(("ERROR", "No hay")), "texto": texto}
+
+
 def _tareas_listar() -> dict:
     try:
         from cristopher.tareas import get_tareas
@@ -758,6 +795,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(_sesiones_conflictos())
         if self.path == "/tareas":
             return self._json(_tareas_listar())
+        if self.path == "/torre":
+            return self._json(_torre_json())
         if self.path.startswith("/calendario?"):
             qs = parse_qs(urlparse(self.path).query)
             desde = (qs.get("desde") or [""])[0]
@@ -894,6 +933,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._post_modo_redes()
         if self.path == "/modo_calendario":
             return self._json(_modo_calendario_set(bool(self._body_json().get("activo"))))
+        if self.path == "/modo_torre":
+            return self._json(_modo_torre_set(bool(self._body_json().get("activo"))))
+        if self.path in ("/torre/proyecto", "/torre/enlace", "/torre/enlace/borrar"):
+            return self._json(_torre_post(self.path.removeprefix("/torre/"), self._body_json()))
         if self.path == "/modo_voz":
             return self._post_modo_voz()
         if self.path == "/modo_auto":
@@ -1349,6 +1392,8 @@ def main() -> int:
     get_programador().recuperar_huerfanas()
     from cristopher import calendario
     calendario.set_on_cambio(_on_calendario_cambio)
+    from cristopher import torre
+    torre.set_on_cambio(bus.torre_cambio)
     if not MODO_SERVIDOR:
         # Kill-switch del Modo Control Total (Fase 1): registrado desde el arranque del
         # sistema vivo, no desde un script aparte — queda escuchando todo lo que dure este
