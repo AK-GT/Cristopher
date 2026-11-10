@@ -133,6 +133,10 @@ from cristopher.tools.torre_tools import (
     proyecto_guardar,
     torre_ver,
 )
+from cristopher.tools.proyector_tools import (
+    activar_proyector,
+    desactivar_proyector,
+)
 from cristopher.tools.episodica_tools import (
     episodio_borrar,
     episodio_registrar,
@@ -1906,6 +1910,28 @@ TOOLS: list[dict[str, Any]] = [
         "parameters": {"type": "object", "properties": {}, "required": []},
         "fn": desactivar_modo_torre,
     },
+    # --- HUD en el proyector (segunda ventana del HUD en otro monitor) ---------
+    {
+        "name": "activar_proyector",
+        "description": (
+            "Abre el HUD a pantalla completa en el proyector (el segundo monitor). Úsala "
+            "cuando el usuario quiera ver el HUD proyectado ('pon el HUD en el proyector', "
+            "'proyéctalo en la pared', 'saca el HUD al proyector'). NO es un modo de "
+            "pantalla (code/redes/calendario/torre): es la misma interfaz en otro monitor "
+            "y el HUD normal sigue como estaba. Si no hay segundo monitor lo dice."
+        ),
+        "parameters": {"type": "object", "properties": {}, "required": []},
+        "fn": activar_proyector,
+    },
+    {
+        "name": "desactivar_proyector",
+        "description": (
+            "Cierra el HUD del proyector ('quita el HUD del proyector', 'apaga la "
+            "proyección', 'ya no proyectes'). El HUD del monitor normal no se toca."
+        ),
+        "parameters": {"type": "object", "properties": {}, "required": []},
+        "fn": desactivar_proyector,
+    },
     # --- Memoria episódica (línea de tiempo de eventos con fecha) ---------------
     {
         "name": "episodio_registrar",
@@ -3324,7 +3350,7 @@ _SOLO_ESCRITORIO: frozenset[str] = frozenset({
     # Pantallas dedicadas del HUD y Control Total.
     "activar_modo_code", "desactivar_modo_code", "activar_modo_redes",
     "desactivar_modo_redes", "activar_modo_calendario", "desactivar_modo_calendario",
-    "desactivar_modo_torre",
+    "desactivar_modo_torre", "activar_proyector", "desactivar_proyector",
     "activar_control_total", "desactivar_control_total",
     # Control del PC.
     "leer_portapapeles", "capturar_pantalla", "capturar_ventana_activa",

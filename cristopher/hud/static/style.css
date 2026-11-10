@@ -1436,3 +1436,18 @@ body[data-modo="torre"] .hud-torre{display:flex; flex-direction:column; gap:var(
     padding-left:0; margin-top:14px; padding-top:12px; border-top:1px solid var(--line);
   }
 }
+
+/* ---------- 14. Proyección (?proyector=1: el HUD en el proyector, ver proyector.py) ---------- */
+/* El CSS usa px sueltos (sin rem), así que se escala con zoom sobre .hud y se compensa la
+   altura (100vh dentro de un zoom se multiplicaría). Texto y rótulos más claros: en una
+   pared con la sala a oscuras el gris-azulado de la ventana normal se pierde. */
+body[data-proyector="1"]{
+  --zoom-proyector:1.3;
+  --text:#F2FAFF; --steel:#9DB4C8; --steel-2:#C3D5E4;
+  --line:rgba(120,160,200,.22); --line-soft:rgba(120,160,200,.12); --line-cyan:rgba(60,180,255,.5);
+  cursor:none;
+}
+body[data-proyector="1"] .hud{
+  zoom:var(--zoom-proyector);
+  height:calc(100vh / var(--zoom-proyector));
+}

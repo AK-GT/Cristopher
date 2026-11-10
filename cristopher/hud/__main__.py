@@ -37,6 +37,7 @@ from cristopher.config import (
     WHATSAPP_HEARTBEAT_SEGUNDOS,
 )
 from cristopher.control_total import killswitch
+from cristopher.proyector import chrome_path as _chrome_path
 from cristopher.tools.google_tools import set_confirmer, set_confirmer_texto
 
 STATIC = Path(__file__).parent / "static"
@@ -1401,19 +1402,6 @@ def _reiniciar_total():
         except Exception:
             pass
     os._exit(0)
-
-
-def _chrome_path() -> str | None:
-    """Ruta a chrome.exe si está instalado en una ubicación estándar; si no, None."""
-    candidatos = [
-        Path(os.environ.get("ProgramFiles", "")) / "Google/Chrome/Application/chrome.exe",
-        Path(os.environ.get("ProgramFiles(x86)", "")) / "Google/Chrome/Application/chrome.exe",
-        Path(os.environ.get("LocalAppData", "")) / "Google/Chrome/Application/chrome.exe",
-    ]
-    for c in candidatos:
-        if c.exists():
-            return str(c)
-    return None
 
 
 def main() -> int:

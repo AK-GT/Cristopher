@@ -215,6 +215,9 @@ GCS_SIGNED_URL_EXPIRACION_SEGUNDOS = 30 * 60
 
 # --- Fase 8: HUD -------------------------------------------------------------
 HUD_PORT = int(os.getenv("CRISTOPHER_HUD_PORT", "8765"))
+# HUD en el proyector (proyector.py): nº del monitor SECUNDARIO donde abrirlo (1 = el primero
+# que no sea el principal). Solo cambia si hay más de un monitor extra.
+PROYECTOR_MONITOR = int(os.getenv("CRISTOPHER_PROYECTOR_MONITOR", "1"))
 # Imágenes adjuntadas por /enviar_media, guardadas en disco (gitignored, dentro de
 # DATA) para que el modelo pueda darle su ruta a tools que necesitan un archivo real
 # (p. ej. huella_buscar_cara) — los bytes solos no bastan para esas tools.

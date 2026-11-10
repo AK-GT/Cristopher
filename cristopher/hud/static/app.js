@@ -2,6 +2,12 @@
 (function () {
   "use strict";
 
+  // Ventana del proyector (proyector.py la abre con ?proyector=1): solo esa ventana carga
+  // el tema de proyección (style.css, sección 14). La normal no cambia.
+  if (new URLSearchParams(location.search).get("proyector") === "1") {
+    document.body.dataset.proyector = "1";
+  }
+
   // ---------- Núcleo neuronal (three.js · estilo JARVIS) ----------
   // Bloque de ajuste rápido: subir/bajar cada elemento tras verlo ("luego limitamos").
   const CONFIG = {
