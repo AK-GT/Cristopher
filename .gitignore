@@ -29,3 +29,6 @@ Thumbs.db
 
 # QR de vinculación de WhatsApp (lo regenera setup_qr.js)
 whatsapp/qr.png
+
+# Prototipo de gestos (modelo descargado, capturas, config, log)
+proto_gestos_data/
