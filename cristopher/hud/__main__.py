@@ -574,6 +574,57 @@ def _modo_auto_set(activo: bool) -> dict:
     return {"ok": True, "activo": activo}
 
 
+# --- Modo gestos: botón ✋ del HUD (ver estado_gestos.py y gestos_hilo.py) ---------
+# Los gestos solo llaman a lo que YA hacen los botones y las tools; ninguno toca el gate §9.
+def _modo_gestos_set(activo: bool) -> dict:
+    from cristopher import estado_gestos
+    (estado_gestos.activar if activo else estado_gestos.desactivar)()
+    bus.set_gestos(activo, False)
+    return {"ok": True, "activo": activo}
+
+
+def _gesto_pantalla(paso: int) -> None:
+    """Cambia de pantalla por la MISMA vía que el botón/las tools de cada una: redes lanza su
+    refresco y calendario se enfoca en hoy; sin eso saldrían vacías hasta el siguiente sondeo."""
+    from cristopher import pantalla
+    destino = pantalla.siguiente(paso)
+    if destino is None:                      # vuelta al HUD normal
+        actual = pantalla.activo()
+        if actual:
+            pantalla.desactivar(actual)
+    elif destino == "code":
+        _modo_code_set(True)
+    elif destino == "redes":
+        _modo_redes_set(True)
+    elif destino == "calendario":
+        from cristopher.tools.calendario_modo_tools import mostrar
+        mostrar()
+    else:
+        pantalla.activar(destino)
+
+
+def _gesto_musica_pausa() -> None:
+    from cristopher.musica import get_reproductor
+    rep = get_reproductor()
+    (rep.reanudar if rep.estado().get("pausado") else rep.pausar)()
+
+
+def _gestos_thread():
+    """Hilo del modo gestos (duerme mientras el modo está apagado; ver gestos_hilo.py)."""
+    try:
+        from cristopher import gestos_hilo
+        from cristopher.tools import musica_tools
+        gestos_hilo.hilo_gestos({
+            "APUNTAR_DER": lambda: _gesto_pantalla(+1),
+            "APUNTAR_IZQ": lambda: _gesto_pantalla(-1),
+            "PUNO": _gesto_musica_pausa,
+            "PULGAR_ARRIBA": musica_tools.siguiente,
+            "PULGAR_ABAJO": musica_tools.anterior,
+        })
+    except Exception as exc:   # p. ej. faltan opencv/mediapipe: el arranque del HUD no se ve afectado
+        bus.log("error", f"gestos: el hilo no arrancó ({exc})")
+
+
 # --- Modo redes: dashboard de YouTube/Instagram/TikTok (ver CLAUDE.md) ----
 # Mismo mecanismo que Modo code (arriba), en espejo. Al activar, dispara un refresco
 # en un hilo aparte para no dejar la pantalla vacía mientras responde /modo_redes;
@@ -809,6 +860,8 @@ class Handler(BaseHTTPRequestHandler):
         # acababa en el 404 del fallback de estáticos.
         if self.path == "/seguro/preview" or self.path.startswith("/seguro/preview?"):
             return self._seguro_preview_stream()
+        if self.path == "/gestos/preview" or self.path.startswith("/gestos/preview?"):
+            return self._gestos_preview_stream()
         if self.path == "/sesiones" or self.path.startswith("/sesiones?"):
             qs = parse_qs(urlparse(self.path).query)
             origen = (qs.get("origen") or [""])[0]
@@ -945,6 +998,34 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             seguro.preview_desconectar()
 
+    def _gestos_preview_stream(self):
+        """Stream MJPEG de tu cámara con la mano y el gesto detectados (recuadro del modo
+        gestos). Mismo patrón y misma limpieza de suscriptores que _seguro_preview_stream."""
+        from cristopher import estado_gestos, gestos_hilo
+        if not estado_gestos.esta_activo():
+            self.send_response(204)
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        gestos_hilo.preview_conectar()
+        try:
+            while True:
+                jpg = gestos_hilo.obtener_preview_jpg()
+                if jpg:
+                    self.wfile.write(
+                        b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                        + str(len(jpg)).encode() + b"\r\n\r\n" + jpg + b"\r\n"
+                    )
+                    self.wfile.flush()
+                time.sleep(0.08)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+            pass
+        finally:
+            gestos_hilo.preview_desconectar()
+
     # --- POST: entrada del usuario y confirmaciones ---
     def do_POST(self):
         if self.path == "/enviar":
@@ -990,6 +1071,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(_torre_post(self.path.removeprefix("/torre/"), self._body_json()))
         if self.path == "/modo_voz":
             return self._post_modo_voz()
+        if self.path == "/modo_gestos":
+            return self._post_modo_gestos()
         if self.path == "/modo_auto":
             return self._post_modo_auto()
         if self.path == "/redes/refrescar":
@@ -1230,6 +1313,10 @@ class Handler(BaseHTTPRequestHandler):
         data = self._body_json()
         self._json(_modo_redes_set(bool(data.get("activo"))))
 
+    def _post_modo_gestos(self):
+        data = self._body_json()
+        self._json(_modo_gestos_set(bool(data.get("activo"))))
+
     def _post_modo_voz(self):
         data = self._body_json()
         self._json(_modo_voz_set(bool(data.get("activo"))))
@@ -1455,6 +1542,7 @@ def main() -> int:
         threading.Thread(target=_muestreo_metricas, daemon=True).start()
         threading.Thread(target=_redes_poll_loop, daemon=True).start()
         threading.Thread(target=_seguro_vigilante_thread, daemon=True).start()
+        threading.Thread(target=_gestos_thread, daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", HUD_PORT), Handler)
     url = f"http://localhost:{HUD_PORT}"
     # Mismo guard que cristopher/__main__.py: bajo pythonw (sin consola) sys.stdout es

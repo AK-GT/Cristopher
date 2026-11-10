@@ -1057,7 +1057,8 @@ def _enrolar_modo_inactivo(nombre: str) -> "tuple[int, list[str]]":
 
     cfg = _leer_config()
     detector = seguro_vision.Detector(_TASK_PATH, num_caras=1)
-    cap = cv2.VideoCapture(cfg["camara_indice"], cv2.CAP_DSHOW)
+    from cristopher import camara   # compartida con los gestos: DSHOW es de uso exclusivo
+    cap = camara.abrir(cfg["camara_indice"])
     if not cap.isOpened():
         cap.release()
         return 0, ["no se pudo abrir la webcam (¿otra app la tiene, Zoom/Teams/Meet?)"]
@@ -1351,7 +1352,8 @@ def _ciclo_vigilancia() -> None:
                     pass
 
             if cap is None or not cap.isOpened():
-                cap = cv2.VideoCapture(cfg["camara_indice"], cv2.CAP_DSHOW)
+                from cristopher import camara   # compartida con los gestos (camara.py)
+                cap = camara.abrir(cfg["camara_indice"])
                 if not cap.isOpened():
                     _marcar_camara_mal("no se pudo abrir la webcam (¿otra app la tiene, "
                                         "Zoom/Teams/Meet?)")

@@ -157,6 +157,7 @@
           <button type="button" data-modo="libre" title="Audio libre: habla sin pulsar nada">♾</button>
         </div>
         <button type="button" id="btn-tts" title="Respuesta hablada">🔇</button>
+        <button type="button" id="btn-gestos" title="Gestos con la mano: desactivados">✋</button>
         <button type="button" id="btn-auto" title="Modo automático: desactivado">⚡</button>
         <button type="button" id="btn-adjuntar" title="Adjuntar imagen o audio">📎</button>
         <button type="button" id="btn-grabar" title="Grabar audio">🎤</button>
@@ -469,6 +470,11 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- Vista de tu propia cámara con la mano y el gesto detectados (solo con el modo gestos ✋ activo) -->
+  <div id="gestos-vista" hidden>
+    <img id="gestos-vista-img" alt="vista del modo gestos" />
   </div>
 
   <script src="three.min.js"></script>

@@ -31,6 +31,22 @@ def activar(modo: str) -> None:
     publicar(True)
 
 
+_ORDEN = ("code", "redes", "calendario", "torre")
+
+
+def activo() -> str | None:
+    """Pantalla dedicada que ocupa ahora el HUD, o None (HUD normal)."""
+    return next((n for n in _ORDEN if _MODOS[n][0].esta_activo()), None)
+
+
+def siguiente(paso: int = 1) -> str | None:
+    """Pantalla a la que se llega moviéndose `paso` posiciones por el ciclo
+    [HUD normal, code, redes, calendario, torre] (con vuelta). None = HUD normal.
+    Solo calcula: quien llama activa (hay pantallas con efectos extra al abrirse)."""
+    ciclo = (None, *_ORDEN)
+    return ciclo[(ciclo.index(activo()) + paso) % len(ciclo)]
+
+
 def desactivar(modo: str) -> None:
     flag, publicar = _MODOS[modo]
     flag.desactivar()

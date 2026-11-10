@@ -41,6 +41,9 @@ _estado: dict[str, Any] = {
     "control_total": False,       # snapshot de estado_control_total.esta_activo() (Fase 4)
     "control_total_actividad": "reposo",  # "reposo"|"trabajando" del bucle (Fase 2)
     "seguro": {"activo": False, "fase": "INACTIVO"},  # snapshot de seguro.estado_actual()
+    # Gestos con la webcam: activo = modo encendido; escuchando = el reconocedor está en ACTIVO
+    # (palma quieta hecha) y reacciona a los gestos.
+    "gestos": {"activo": False, "escuchando": False},
 }
 _log: deque = deque(maxlen=200)   # trazas recientes: [{kind, text, hora}]
 _subs: list[queue.Queue] = []     # colas de suscriptores SSE
@@ -169,6 +172,15 @@ def set_modo_voz(activo: bool) -> None:
     with _LOCK:
         _estado["modo_voz"] = activo
     _emit("modo_voz", activo)
+
+
+def set_gestos(activo: bool, escuchando: bool) -> None:
+    """Modo gestos (estado_gestos.py + gestos_hilo.py): el botón ✋ del HUD pinta `activo` y
+    resalta `escuchando`. Lo publican el hilo (cambios de ACTIVO/INACTIVO) y las tools."""
+    with _LOCK:
+        _estado["gestos"] = {"activo": activo, "escuchando": escuchando and activo}
+        datos = dict(_estado["gestos"])
+    _emit("gestos", datos)
 
 
 def set_modo_auto(activo: bool) -> None:

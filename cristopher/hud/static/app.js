@@ -790,6 +790,7 @@
     setModoTorre(s.modo_torre);
     setModoVoz(s.modo_voz);
     setModoAuto(s.modo_auto);
+    setGestos(s.gestos);
     setModoControlTotal(s.control_total);
     if (s.metricas) setMetricas(s.metricas);
     setTarea(s.tarea); setRoster(s.subagentes);
@@ -835,6 +836,7 @@
         case "torre_cambio": window.__hudTorreCambio && window.__hudTorreCambio(); break;
         case "modo_voz": setModoVoz(m.datos); break;
         case "modo_auto": setModoAuto(m.datos); break;
+        case "gestos": setGestos(m.datos); break;
         // Abrir/cerrar la vista de cámara pedido desde el chat o por voz (tools
         // seguro_ver_camara / seguro_ocultar_camara). Hook como el de code.js: el
         // panel vive en su propia IIFE más abajo, y el widget flotante no lo tiene.
@@ -1189,6 +1191,42 @@
     }).catch(() => setModoVoz(!activo));
   });
   setModoVoz(false);
+
+  // ---------- Gestos con la mano (✋) ----------
+  // `activo` = modo encendido (cámara + reconocimiento); `escuchando` = el reconocedor ya vio
+  // la palma quieta y reacciona a los gestos. Estado REAL: lo publica el hilo de gestos por SSE.
+  const btnGestos = $("btn-gestos");
+  const gestosVista = $("gestos-vista");
+  const gestosVistaImg = $("gestos-vista-img");
+  let gestosActivo = false;
+  function setGestos(g) {
+    g = g || {};
+    const antes = gestosActivo;
+    gestosActivo = !!g.activo;
+    // Recuadro con tu cámara: se conecta al stream solo al encender (y se corta al apagar,
+    // que es lo que hace parar de dibujar/codificar al hilo de gestos).
+    if (gestosActivo && !antes) {
+      gestosVistaImg.src = "/gestos/preview?" + Date.now();
+      gestosVista.hidden = false;
+    } else if (!gestosActivo && antes) {
+      gestosVistaImg.removeAttribute("src");
+      gestosVista.hidden = true;
+    }
+    btnGestos.classList.toggle("sel", gestosActivo);
+    btnGestos.classList.toggle("escuchando", gestosActivo && !!g.escuchando);
+    btnGestos.title = !gestosActivo ? "Gestos con la mano: desactivados"
+      : (g.escuchando ? "Gestos: escuchando (palma quieta 1 s para salir)"
+                      : "Gestos: en espera (palma abierta quieta 1 s para activar)");
+  }
+  btnGestos.addEventListener("click", () => {
+    const activo = !gestosActivo;
+    setGestos({ activo, escuchando: false });   // optimista; el SSE confirma o corrige
+    fetch("/modo_gestos", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ activo }),
+    }).catch(() => setGestos({ activo: !activo }));
+  });
+  setGestos({});
 
   // ---------- Modo automático (⚡) ----------
   // Las confirmaciones se aprueban solas (menos los guardarraíles de Control Total).

@@ -133,6 +133,7 @@ from cristopher.tools.torre_tools import (
     proyecto_guardar,
     torre_ver,
 )
+from cristopher.tools.gestos_tools import activar_gestos, desactivar_gestos
 from cristopher.tools.proyector_tools import (
     activar_proyector,
     desactivar_proyector,
@@ -1910,6 +1911,29 @@ TOOLS: list[dict[str, Any]] = [
         "parameters": {"type": "object", "properties": {}, "required": []},
         "fn": desactivar_modo_torre,
     },
+    # --- Gestos con la webcam (control del HUD con la mano) ---------------------
+    {
+        "name": "activar_gestos",
+        "description": (
+            "Activa el control por gestos de la mano con la webcam: palma abierta quieta ~1 s "
+            "para activar; luego apuntar con el índice a izquierda/derecha cambia de pantalla "
+            "del HUD, el puño pausa o reanuda la música y el pulgar arriba/abajo cambia de "
+            "canción. Úsala cuando el usuario pida controlar el HUD con gestos o con la mano "
+            "('activa los gestos', 'quiero manejarlo con la mano'). No es el Modo Seguro "
+            "(identificar personas) ni mueve el ratón del PC."
+        ),
+        "parameters": {"type": "object", "properties": {}, "required": []},
+        "fn": activar_gestos,
+    },
+    {
+        "name": "desactivar_gestos",
+        "description": (
+            "Desactiva el control por gestos y libera la webcam ('quita los gestos', 'ya no "
+            "quiero gestos')."
+        ),
+        "parameters": {"type": "object", "properties": {}, "required": []},
+        "fn": desactivar_gestos,
+    },
     # --- HUD en el proyector (segunda ventana del HUD en otro monitor) ---------
     {
         "name": "activar_proyector",
@@ -3351,6 +3375,7 @@ _SOLO_ESCRITORIO: frozenset[str] = frozenset({
     "activar_modo_code", "desactivar_modo_code", "activar_modo_redes",
     "desactivar_modo_redes", "activar_modo_calendario", "desactivar_modo_calendario",
     "desactivar_modo_torre", "activar_proyector", "desactivar_proyector",
+    "activar_gestos", "desactivar_gestos",
     "activar_control_total", "desactivar_control_total",
     # Control del PC.
     "leer_portapapeles", "capturar_pantalla", "capturar_ventana_activa",

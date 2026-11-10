@@ -566,6 +566,18 @@ body[data-modo-entrada="libre"] #btn-grabar:not(.grabando){
 #btn-tts{padding:9px 12px; font-size:13px; letter-spacing:0; opacity:.7}
 #btn-tts.sel{opacity:1; border-color:var(--cyan-glow); box-shadow:0 0 14px -3px rgba(34,211,238,.55)}
 /* Ámbar y pulsando: tiene que ser imposible olvidar que está encendido. */
+/* Recuadro con tu cámara del modo gestos (esquina inferior derecha, sobre el HUD). */
+#gestos-vista{
+  position:fixed; right:14px; bottom:14px; z-index:50; width:300px;
+  border:1px solid var(--line-cyan); border-radius:var(--r); overflow:hidden;
+  background:#000; box-shadow:0 10px 30px -8px rgba(0,0,0,.8), 0 0 14px -4px rgba(47,243,224,.45);
+}
+#gestos-vista[hidden]{display:none}
+#gestos-vista img{display:block; width:100%; height:auto; min-height:120px}
+body[data-proyector="1"] #gestos-vista{display:none}   /* en la pared no tiene sentido */
+#btn-gestos{padding:9px 12px; font-size:13px; letter-spacing:0; opacity:.45; filter:grayscale(1)}
+#btn-gestos.sel{opacity:.85; filter:none; border-color:var(--cyan); box-shadow:0 0 10px -4px rgba(34,211,238,.5)}
+#btn-gestos.escuchando{opacity:1; border-color:var(--cyan-glow); box-shadow:0 0 16px -2px rgba(47,243,224,.8); animation:pulse-armado 1.6s ease-in-out infinite}
 #btn-auto{padding:9px 12px; font-size:13px; letter-spacing:0; opacity:.45; filter:grayscale(1)}
 #btn-auto.sel{opacity:1; filter:none; border-color:#f59e0b; box-shadow:0 0 14px -3px rgba(245,158,11,.7); animation:pulse-armado 1.6s ease-in-out infinite}
 
