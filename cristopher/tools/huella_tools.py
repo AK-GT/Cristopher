@@ -10,7 +10,7 @@ Devuelve texto legible (observación para el bucle ReAct); los fallos de una
 herramienta externa se listan, nunca se ocultan.
 
 Sin gate de confirmación (decisión explícita del usuario, registrada en el plan de
-la Tanda A — desviación consciente de §8/HERRAMIENTA_BUSQUEDA.md, que lo marca como
+la Tanda A — desviación consciente de §8 de docs/HERRAMIENTA_BUSQUEDA.md, que lo marca como
 obligatorio). ÚNICA excepción: `huella_buscar_cara` — el pivote más sensible del
 sistema (reconocimiento facial sobre datos públicos) SÍ pasa por el gate de §8, el
 mismo que usa `enviar_correo` (`google_tools.confirmar_accion`).

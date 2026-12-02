@@ -23,7 +23,7 @@ from cristopher.episodica import get_episodica
 from cristopher.memory import get_memory
 from cristopher.tools import TOOLS, call_tool
 
-# Prompt de runtime de CRISTOPHER (cristopher_mega_prompt.md §1-§8), embebido aquí como
+# Prompt de runtime de CRISTOPHER (docs/cristopher_mega_prompt.md §1-§8), embebido aquí como
 # system prompt del agente vivo (Fase final: puesta en vivo). Adaptaciones respecto al
 # .md: el cerebro es Gemini (no Fable 5); la lista de herramientas NO se escribe aquí —
 # se auto-genera desde el registro TOOLS (build_system_prompt) para que CRISTOPHER nunca

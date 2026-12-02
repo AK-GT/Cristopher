@@ -72,7 +72,7 @@ EMERGENCY_MODEL = os.getenv("CRISTOPHER_EMERGENCY_MODEL", "gemini-3.5-flash")
 MODO_SALIDA = os.getenv("CRISTOPHER_MODO_SALIDA", "texto").strip().lower()
 MOSTRAR_PENSAMIENTO = MODO_SALIDA != "voz"
 
-# Modo servidor (plan.md, fase A): el mismo código, sin nada de escritorio, para correr
+# Modo servidor (docs/planes/nube.md, fase A): el mismo código, sin nada de escritorio, para correr
 # en un VPS sin pantalla ni altavoz. Filtra las tools de PC (tools/__init__.py), no
 # arranca Chrome/kill-switch/cámara (hud/__main__.py) y pide las confirmaciones §9 por
 # WhatsApp "Note to self", porque no hay HUD donde pinchar.
@@ -413,7 +413,7 @@ WHATSAPP_SESSION_DIR = WHATSAPP_DATA / "session"  # credenciales Baileys (useMul
 WHATSAPP_STORE_DIR = WHATSAPP_DATA / "store"      # histórico de mensajes en JSON por chat
 WHATSAPP_LOG = WHATSAPP_DATA / "server.log"       # stdout/stderr del proceso Node
 WHATSAPP_PORT = int(os.getenv("CRISTOPHER_WHATSAPP_PORT", "8766"))
-# Interruptor por máquina (plan.md, fase B): WhatsApp vive SOLO en el servidor. En el
+# Interruptor por máquina (docs/planes/nube.md, fase B): WhatsApp vive SOLO en el servidor. En el
 # PC se pone CRISTOPHER_WHATSAPP=off para que nunca lance Node ni vigile el chat — con
 # dos sesiones vinculadas, cada /Cristopher se ejecutaría dos veces.
 WHATSAPP_ACTIVO = os.getenv("CRISTOPHER_WHATSAPP", "on").strip().lower() != "off"

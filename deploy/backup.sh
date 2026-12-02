@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backup diario de data/ (plan.md, fase B). Lo programa deploy/instalar.sh en el crontab.
+# Backup diario de data/ (docs/planes/nube.md, fase B). Lo programa deploy/instalar.sh en el crontab.
 # Las bases SQLite se copian con `.backup` (copia coherente aunque CRISTOPHER esté
 # escribiendo); el resto, con tar. Fuera: adjuntos de WhatsApp y voces (se regeneran).
 # Ojo: es una copia EN ESTA MISMA MÁQUINA; no sobrevive a perder la instancia.

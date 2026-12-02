@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala CRISTOPHER en modo servidor en un Ubuntu 24.04 (plan.md, fase B).
+# Instala CRISTOPHER en modo servidor en un Ubuntu 24.04 (docs/planes/nube.md, fase B).
 # Idempotente: se puede relanzar tras cada despliegue de código.
 #   sudo bash ~cristopher/Cristopher/deploy/instalar.sh
 # Requisitos: el código ya copiado en /home/cristopher/Cristopher (git archive | tar).

@@ -13,7 +13,7 @@ tres pivotes reales:
 Cada cuenta hallada se puntúa 0.0-1.0 (`_puntuar()`, suma de pesos por FUENTE
 INDEPENDIENTE — dos módulos que preguntan a la misma API cuentan como una sola,
 `_grupo_independencia()`) y se etiqueta por umbral: `<0.4` tentativo · `0.4-0.7`
-probable · `>0.7` confirmado (§5/HERRAMIENTA_BUSQUEDA.md). Los nodos "brecha" son la
+probable · `>0.7` confirmado (§5 de docs/HERRAMIENTA_BUSQUEDA.md). Los nodos "brecha" son la
 excepción explícita: un hecho directo de base de datos, no una corroboración de
 identidad, se marcan `confianza="expuesto"` y no pasan por `_puntuar()` (Tanda B).
 
@@ -678,7 +678,7 @@ PESO_FUENTE = {
 }
 _PESO_FUENTE_DEFECTO = 0.3
 
-# Umbrales exactos de HERRAMIENTA_BUSQUEDA.md §5.
+# Umbrales exactos de docs/HERRAMIENTA_BUSQUEDA.md §5.
 _UMBRAL_CONFIRMADO = 0.7
 _UMBRAL_PROBABLE = 0.4
 
@@ -716,7 +716,7 @@ def _cruzar_hallazgos(
     dossier: Dossier, nodo_origen: Nodo, hallazgos_por_fuente: dict[str, list[dict]]
 ) -> None:
     """Cruza hallazgos {sitio, url} de varias fuentes y añade nodos `url_perfil` +
-    aristas al dossier, puntuados por `_puntuar()` (§5/HERRAMIENTA_BUSQUEDA.md,
+    aristas al dossier, puntuados por `_puntuar()` (§5 de docs/HERRAMIENTA_BUSQUEDA.md,
     puntuación fina de la Tanda C). Reutilizado por todos los pivotes que producen
     listas de cuentas (username, email)."""
     por_sitio: dict[str, dict] = {}
@@ -1208,7 +1208,7 @@ def _permutar_nombre(nombre_completo: str) -> list[str]:
     """Genera candidatos a alias a partir de un nombre real: 'nombre.apellido',
     'nombreapellido', inicial+apellido, 'nombre_apellido', 'apellidonombre'. Sin
     variante "+año": no hay fecha de nacimiento como entrada, inventar un año sería
-    puro ruido. El nombre real es el pivote MÁS DÉBIL (§1/HERRAMIENTA_BUSQUEDA.md) —
+    puro ruido. El nombre real es el pivote MÁS DÉBIL (§1 de docs/HERRAMIENTA_BUSQUEDA.md) —
     ninguno de estos candidatos se afirma como pivote real sin validarlo (ver
     `buscar_nombre`)."""
     partes = [p for p in nombre_completo.strip().split() if p]
@@ -1261,7 +1261,7 @@ def _dorking_nombre(nombre_completo: str, ciudad: str) -> list[dict]:
 def _dorking_telefono(numero_e164: str) -> list[dict]:
     """Consulta dirigida para el pivote teléfono (Tanda H): el número exacto entre
     comillas — clasificados, foros, listados de empresa que lo mencionen tal cual.
-    Hueco que tenía el motor desde su diseño original (`HERRAMIENTA_BUSQUEDA.md`
+    Hueco que tenía el motor desde su diseño original (`docs/HERRAMIENTA_BUSQUEDA.md`
     marcaba PhoneInfoga como pieza clave para esto, nunca implementada): a
     diferencia de nombre/término, teléfono no tenía NINGÚN paso de huella-web."""
     return _dorking([f'"{numero_e164}"'])

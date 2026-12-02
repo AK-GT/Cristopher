@@ -470,8 +470,10 @@ confunde sobre qué existe de verdad. Lo que queda en el repo es esto:
 | Documento | De qué va |
 | --- | --- |
 | `CLAUDE.md` | Las reglas de trabajo, las decisiones de arquitectura y el *porqué* de cada pieza. **Manda sobre todo lo demás.** |
-| `cristopher_mega_prompt.md` | El prompt de identidad de referencia (el de runtime va embebido en `agent.py`). |
-| `HERRAMIENTA_BUSQUEDA.md` | El diseño del motor de huella digital: qué fuente cubre cada pivote y los umbrales de puntuación que el código cita por sección. |
+| `docs/cristopher_mega_prompt.md` | El prompt de identidad de referencia (el de runtime va embebido en `agent.py`). |
+| `docs/HERRAMIENTA_BUSQUEDA.md` | El diseño del motor de huella digital: qué fuente cubre cada pivote y los umbrales de puntuación que el código cita por sección. |
+| `docs/planes/` | Planes vivos, a medio construir: `nube.md` (Cristopher en la nube) y `gafas.md` (Gafas CRIS). |
+| `docs/modelos_gratis.md` | Informe: alternativas gratuitas a Gemini como cerebro (Groq, Ollama, Antigravity). |
 
 **Siguiente parada (Fase 9, pulido):** interrupciones de voz (barge-in) en todos los modos,
 respuesta en streaming, "habla mientras trabaja" en tareas largas y bajar la latencia de

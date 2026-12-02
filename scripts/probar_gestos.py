@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Prototipo de GESTOS CON LA MANO — banco de pruebas independiente, no producto.
+"""Banco de pruebas de los gestos con la mano (con ventana y teclas), sin acciones.
 
 Qué hace:
   - Abre tu webcam y detecta UNA mano (MediaPipe Hand Landmarker, 21 puntos, CPU).
@@ -18,16 +18,15 @@ Qué hace:
     en vez de esconderlo.
 
 Qué NO hace (a propósito):
-  - No está conectado a CRISTOPHER ni ejecuta ninguna acción sobre el sistema. Cada
-    evento se pinta, se imprime y se añade a ./proto_gestos_data/eventos.log. Nada más.
+  - No ejecuta ninguna acción sobre el sistema. Cada evento se pinta, se imprime y se
+    añade a data/gestos/pruebas/eventos.log. Nada más.
 
 `ReconocedorGestos.procesar(frame_bgr, ts_ms) -> list[Evento]` no abre cámara, no usa
 hilos y no toca estado global: la cámara y la ventana viven en `main()`. El frame debe
 llegar YA en espejo (main lo hace): "derecha" es la derecha de quien se mira en pantalla.
 
 Uso:
-    pip install -r requirements-gestos.txt
-    python prototipo_gestos.py [--camara N]
+    python -m scripts.probar_gestos [--camara N]
 
 Teclas (con la ventana de vídeo enfocada):
     q / ESC   salir
@@ -37,37 +36,32 @@ Teclas (con la ventana de vídeo enfocada):
     3 / 4     lo horizontal/vertical que ha de ir el dedo   - / +
     5 / 6     umbral de la pinza                  - / +
     7 / 8     ms que hay que sostener el gesto    - / +
-    s         guardar umbrales en proto_gestos_data/config.json
+    s         guardar umbrales en data/gestos/pruebas/config.json
     c         guardar captura del frame actual
-    t         grabar/parar traza por frame en proto_gestos_data/traza.csv (para diagnosticar)
+    t         grabar/parar traza por frame en data/gestos/pruebas/traza.csv (para diagnosticar)
 """
 
 from __future__ import annotations
 
 import json
-import shutil
 import sys
 import time
-import urllib.request
-from collections import Counter, deque
-from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))   # para importar cristopher.gestos
-from cristopher.gestos import (  # noqa: E402  (el núcleo vive en el paquete; esto es el banco de pruebas)
+from cristopher.gestos import (
     CFG, GR_URL, LIMITES, MANO_URL, Diagnostico, Evento, ReconocedorGestos, descargar,
 )
 
 # --------------------------------------------------------------------------------
 # Rutas y config
 # --------------------------------------------------------------------------------
-RAIZ = Path(__file__).resolve().parent
-DATA = RAIZ / "proto_gestos_data"
-MODELOS = DATA / "modelos"
+RAIZ = Path(__file__).resolve().parent.parent
+DATA = RAIZ / "data" / "gestos" / "pruebas"
+MODELOS = RAIZ / "data" / "gestos" / "modelos"
 CAPTURAS = DATA / "capturas"
 CONFIG_JSON = DATA / "config.json"
 EVENTOS_LOG = DATA / "eventos.log"
@@ -93,9 +87,6 @@ BLANCO = (245, 245, 245)
 CIAN = (230, 200, 40)
 
 
-# --------------------------------------------------------------------------------
-# Descarga de modelos (mismo patrón que prototipo_seguro.py)
-# --------------------------------------------------------------------------------
 # --------------------------------------------------------------------------------
 # Config
 # --------------------------------------------------------------------------------

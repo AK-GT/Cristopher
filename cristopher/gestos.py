@@ -2,7 +2,7 @@
 
 Núcleo SIN cámara y SIN hilos: `ReconocedorGestos.procesar(frame_bgr, ts_ms) -> list[Evento]`.
 Lo usan el hilo de gestos del HUD (cristopher/gestos_hilo.py) y el banco de pruebas
-`prototipo_gestos.py` (raíz). El frame debe llegar YA en espejo: "derecha" es la derecha de
+`scripts/probar_gestos.py`. El frame debe llegar YA en espejo: "derecha" es la derecha de
 quien se mira.
 
 Gestos (todos estáticos salvo la palma, que cuenta el tiempo quieta): palma abierta quieta ~1 s
