@@ -79,5 +79,51 @@ class TestBuscarCaraMultiMotor(unittest.TestCase):
             mock_browser.buscar_por_imagen_baidu.assert_not_called()
 
 
+class TestFaceCheck(unittest.TestCase):
+    def _buscar(self, token, demo, facecheck):
+        with patch("cristopher.huella._extraer_exif", return_value=None), patch(
+            "cristopher.huella.get_browser"
+        ) as mock_get_browser, patch("cristopher.huella.HUELLA_CARA_BAIDU_ACTIVO", False), patch(
+            "cristopher.huella.get_huella"
+        ), patch("cristopher.huella.FACECHECK_API_TOKEN", token), patch(
+            "cristopher.huella.HUELLA_FACECHECK_DEMO", demo
+        ), patch("cristopher.huella._buscar_facecheck", **facecheck) as mock_fc:
+            mock_get_browser.return_value.buscar_por_imagen.side_effect = RuntimeError("Yandex caído")
+            return buscar_cara("https://ejemplo.com/foto.jpg"), mock_fc
+
+    def test_sin_token_se_omite_y_se_dice(self):
+        dossier, mock_fc = self._buscar("", False, {"return_value": []})
+        mock_fc.assert_not_called()
+        self.assertTrue(any("FACECHECK_API_TOKEN" in e for e in dossier.errores))
+
+    def test_corre_aunque_yandex_falle_y_marca_la_fuente(self):
+        dossier, _ = self._buscar("tok", False, {"return_value": [{"url": "https://fc-hit.com", "score": 90}]})
+        self.assertIn("https://fc-hit.com", {n.valor for n in dossier.nodos})
+        self.assertIn("facecheck", {a.fuente for a in dossier.aristas})
+
+    def test_demo_usa_fuente_aparte(self):
+        dossier, _ = self._buscar("tok", True, {"return_value": [{"url": "https://fc-hit.com", "score": 90}]})
+        self.assertIn("facecheck_demo", {a.fuente for a in dossier.aristas})
+
+    def test_error_de_api_queda_en_errores(self):
+        dossier, _ = self._buscar("tok", False, {"side_effect": RuntimeError("Not enough credits (5)")})
+        self.assertTrue(any("FaceCheck: Not enough credits" in e for e in dossier.errores))
+
+    def test_filtra_por_score_minimo(self):
+        from cristopher.huella import _buscar_facecheck
+
+        respuestas = [
+            {"error": None, "id_search": "abc"},
+            {"error": None, "output": {"items": [{"url": "https://alto.com", "score": 95}, {"url": "https://bajo.com", "score": 40}]}},
+        ]
+        with patch("cristopher.huella.requests.post") as mock_post, patch(
+            "cristopher.huella.requests.get"
+        ) as mock_get, patch("cristopher.huella.HUELLA_FACECHECK_SCORE_MIN", 80):
+            mock_get.return_value.content = b"img"
+            mock_post.return_value.json.side_effect = respuestas
+            items = _buscar_facecheck("https://ejemplo.com/foto.jpg")
+        self.assertEqual(items, [{"url": "https://alto.com", "score": 95}])
+
+
 if __name__ == "__main__":
     unittest.main()

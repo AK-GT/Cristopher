@@ -78,8 +78,12 @@ def _controllers():
     return _mouse, _teclado
 
 
-def mover_raton(x: int, y: int) -> None:
-    """Posición absoluta del cursor (coordenadas de pantalla virtual completa)."""
+def mover_raton(x: int, y: int, auditar: bool = True) -> None:
+    """Posición absoluta del cursor (coordenadas de pantalla virtual completa).
+
+    `auditar=False` es para el movimiento continuo del ratón por gestos (~20 Hz): llenaría el
+    deque de auditoría y el log en segundos. El kill-switch se consulta igual; los errores se
+    registran siempre."""
     detalle = {"x": x, "y": y}
     _verificar("mover_raton", detalle)
     mouse_ctl, _ = _controllers()
@@ -88,7 +92,8 @@ def mover_raton(x: int, y: int) -> None:
     except Exception as exc:
         _registrar("mover_raton", detalle, f"error: {exc}")
         raise
-    _registrar("mover_raton", detalle, "ok")
+    if auditar:
+        _registrar("mover_raton", detalle, "ok")
 
 
 def posicion_raton() -> tuple[int, int]:
@@ -110,6 +115,39 @@ def clic(boton: str = "izquierdo", doble: bool = False) -> None:
         _registrar("clic", detalle, f"error: {exc}")
         raise
     _registrar("clic", detalle, "ok")
+
+
+def boton_raton(accion: str, boton: str = "izquierdo") -> None:
+    """Pulsa ('abajo') o suelta ('arriba') un botón: lo que hace falta para ARRASTRAR (clic()
+    solo sabe pulsar y soltar de golpe). Quien lo use debe garantizar el 'arriba' (ver
+    soltar_botones)."""
+    detalle = {"accion": accion, "boton": boton}
+    _verificar("boton_raton", detalle)
+    if accion not in ("abajo", "arriba"):
+        raise ValueError(f"Acción no válida: {accion!r} (usa abajo/arriba)")
+    mouse_ctl, _ = _controllers()
+    btn = _BOTONES.get(boton)
+    if btn is None:
+        raise ValueError(f"Botón no válido: {boton!r} (usa izquierdo/derecho/centro)")
+    try:
+        (mouse_ctl.press if accion == "abajo" else mouse_ctl.release)(btn)
+    except Exception as exc:
+        _registrar("boton_raton", detalle, f"error: {exc}")
+        raise
+    _registrar("boton_raton", detalle, "ok")
+
+
+def soltar_botones() -> None:
+    """Suelta los tres botones SIN consultar el kill-switch, a propósito: si el kill-switch
+    salta con un botón pulsado, esta es la única primitiva que debe poder ejecutarse, o el
+    botón se quedaría atascado. Soltar nunca puede hacer daño. Es idempotente."""
+    mouse_ctl, _ = _controllers()
+    for btn in _BOTONES.values():
+        try:
+            mouse_ctl.release(btn)
+        except Exception:
+            pass
+    _registrar("soltar_botones", {}, "ok")
 
 
 def escribir(texto: str) -> None:

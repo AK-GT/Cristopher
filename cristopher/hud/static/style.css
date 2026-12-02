@@ -466,6 +466,29 @@ body[data-estado="pensando"] .core{
   animation:slide-in .35s var(--ease) both;
 }
 .notas .item small{display:block; opacity:.5; margin-bottom:2px}
+/* Modo Seguro · gestión de personas (Fase 3) */
+.sg-alta{display:flex; gap:6px; margin:4px 0}
+.sg-alta input, .sg-renombrar{
+  flex:1; min-width:0; background:transparent; border:1px solid var(--line); color:var(--steel-2);
+  font-family:var(--mono); font-size:11px; padding:4px 7px; border-radius:var(--r);
+}
+.sg-nota{font-size:10px; color:var(--steel); font-style:italic; margin-bottom:4px}
+.sg-msg{font-family:var(--mono); font-size:10px; color:var(--amber-bright); min-height:0}
+.sg-msg:empty{display:none}
+.sg-personas .item{display:flex; gap:8px; align-items:center}
+.sg-personas .item img, .sg-sin-foto{width:34px; height:34px; border-radius:var(--r); object-fit:cover; flex:none; background:rgba(255,255,255,.05)}
+.sg-personas .sg-info{flex:1; min-width:0}
+.sg-calidad{font-weight:bold}
+.sg-calidad.c-mala{color:#ff6b6b} .sg-calidad.c-media{color:var(--amber-bright)} .sg-calidad.c-buena{color:#5ee08a}
+.sg-acciones{display:flex; gap:4px; flex-wrap:wrap; margin-top:4px}
+.sg-acciones .sp-btn, .sg-intruso .sp-btn{padding:2px 6px; font-size:9px}
+.sp-btn.sg-confirmar{border-color:#ff6b6b; color:#ff6b6b}
+.sg-pie{display:flex; gap:8px; align-items:center; margin-top:6px; font-size:10px; color:var(--amber-bright)}
+.sg-sub{font-family:var(--mono); font-size:10px; letter-spacing:.09em; color:var(--steel); margin-top:10px}
+.sg-intrusos{display:flex; gap:6px; flex-wrap:wrap; margin-top:4px}
+.sg-intrusos .empty{color:var(--steel); font-size:11px; font-style:italic}
+.sg-intruso{display:flex; flex-direction:column; gap:3px; width:96px; font-size:9px; color:var(--steel)}
+.sg-intruso img{width:96px; height:72px; object-fit:cover; border-radius:var(--r); border:1px solid var(--line)}
 @keyframes slide-in{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
 
 .programadas{max-height:150px; overflow-y:auto}
@@ -575,6 +598,24 @@ body[data-modo-entrada="libre"] #btn-grabar:not(.grabando){
 #gestos-vista[hidden]{display:none}
 #gestos-vista img{display:block; width:100%; height:auto; min-height:120px}
 body[data-proyector="1"] #gestos-vista{display:none}   /* en la pared no tiene sentido */
+/* Cursor virtual de los gestos (Fase 3): fuera de .hud, así el zoom del proyector no lo afecta. */
+#cursor-gestos{
+  position:fixed; left:0; top:0; width:26px; height:26px; margin:-13px 0 0 -13px; z-index:9999;
+  border:2px solid var(--cyan-glow); border-radius:50%; background:rgba(47,243,224,.12);
+  box-shadow:0 0 14px rgba(47,243,224,.7); pointer-events:none;
+  transition:width .12s, height .12s, margin .12s, background .12s, border-color .12s;
+}
+#cursor-gestos[hidden]{display:none}
+#cursor-gestos.clicable{width:40px; height:40px; margin:-20px 0 0 -20px; background:rgba(47,243,224,.28)}
+#cursor-gestos.clic{animation:cursor-clic .35s ease-out}
+#cursor-gestos.bloqueado{border-color:var(--danger); box-shadow:0 0 14px rgba(255,107,107,.8); animation:cursor-clic .35s ease-out}
+@keyframes cursor-clic{0%{box-shadow:0 0 0 0 rgba(47,243,224,.9)} 100%{box-shadow:0 0 0 26px rgba(47,243,224,0)}}
+/* Con el cursor activo el recuadro de la cámara no debe tapar lo que hay debajo. */
+body[data-cursor="1"] #gestos-vista{pointer-events:none}
+#btn-pc{padding:9px 12px; font-size:13px; letter-spacing:0; opacity:.45; filter:grayscale(1)}
+#btn-pc.sel{opacity:1; filter:none; border-color:#7CFFB0; box-shadow:0 0 14px -2px rgba(124,255,176,.75)}
+#btn-cursor{padding:9px 12px; font-size:13px; letter-spacing:0; opacity:.45; filter:grayscale(1)}
+#btn-cursor.sel{opacity:1; filter:none; border-color:var(--cyan-glow); box-shadow:0 0 14px -2px rgba(47,243,224,.8)}
 #btn-gestos{padding:9px 12px; font-size:13px; letter-spacing:0; opacity:.45; filter:grayscale(1)}
 #btn-gestos.sel{opacity:.85; filter:none; border-color:var(--cyan); box-shadow:0 0 10px -4px rgba(34,211,238,.5)}
 #btn-gestos.escuchando{opacity:1; border-color:var(--cyan-glow); box-shadow:0 0 16px -2px rgba(47,243,224,.8); animation:pulse-armado 1.6s ease-in-out infinite}

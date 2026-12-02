@@ -288,6 +288,15 @@ class Galeria:
         self.guardar()
         return True
 
+    def renombrar(self, viejo: str, nuevo: str) -> bool:
+        """Mueve las muestras de `viejo` a `nuevo`. False si `viejo` no existe o `nuevo`
+        ya existe (fusionar a dos personas sin querer mezclaría identidades)."""
+        if viejo not in self._personas or nuevo in self._personas:
+            return False
+        self._personas[nuevo] = self._personas.pop(viejo)
+        self.guardar()
+        return True
+
     def quitar_ultima(self, nombre: str) -> bool:
         """Deshace la última muestra añadida a `nombre` (la tecla 'R' del enrolamiento
         guiado: "esa foto ha salido mal, repítela"). Distinto de borrar(), que se lleva

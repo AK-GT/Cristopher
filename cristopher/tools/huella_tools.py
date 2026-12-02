@@ -38,6 +38,7 @@ from cristopher.huella import (
     get_huella,
     investigar,
 )
+from cristopher.config import FACECHECK_API_TOKEN, HUELLA_FACECHECK_DEMO
 from cristopher.tools.google_tools import confirmar_accion
 
 _TIPOS_SOPORTADOS = ("alias", "email", "telefono", "nombre", "termino", "dominio")
@@ -397,7 +398,7 @@ def huella_ampliar(investigacion_id: int, nuevo_pivote: str, nuevo_tipo: str = "
 
 def huella_buscar_cara(imagen: str) -> str:
     """Busca dónde más aparece una foto en internet (reconocimiento facial/visual
-    vía Yandex Images + Baidu Images sobre datos públicos — cuantas más fuentes,
+    vía Yandex Images + Baidu Images + FaceCheck.ID sobre datos públicos — cuantas más fuentes,
     más oportunidades, aunque una de las dos no encuentre nada), y si la foto es
     un archivo LOCAL (no una URL), lee además sus metadatos EXIF (cámara, fecha, y
     ubicación GPS si no se limpió al guardarla). Es el pivote MÁS POTENTE Y MÁS
@@ -413,10 +414,17 @@ def huella_buscar_cara(imagen: str) -> str:
     imagen = (imagen or "").strip()
     if not imagen:
         return "ERROR: falta la imagen a buscar (URL o ruta local)."
+    if FACECHECK_API_TOKEN and not HUELLA_FACECHECK_DEMO:
+        aviso_coste = "\nIncluye FaceCheck.ID: GASTA 3 créditos (~0,30 USD)."
+    elif FACECHECK_API_TOKEN:
+        aviso_coste = "\nFaceCheck.ID en modo demo (sin coste, resultados no fiables)."
+    else:
+        aviso_coste = ""
     if not confirmar_accion(
         f"¿Buscar dónde más aparece esta foto en internet?\n{imagen}\n\n"
         "Es la búsqueda OSINT más sensible del sistema (reconocimiento facial/visual "
-        "sobre datos públicos vía Yandex Images)."
+        "sobre datos públicos vía Yandex, Baidu y FaceCheck.ID). Uso: tu propia huella "
+        "o la de alguien con su consentimiento." + aviso_coste
     ):
         return "Búsqueda por cara CANCELADA por el usuario. No se ejecutó ninguna búsqueda."
     dossier = buscar_cara(imagen)

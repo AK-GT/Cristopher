@@ -34,7 +34,7 @@ CFG = {
     "quietud": 0.30,         # la muñeca no se mueve más de esto durante la palma quieta
     "direccion": 1.5,        # apuntar/pulgar: el eje dominante debe ser ≥ esto × el otro
     "pinza": 0.25,           # distancia pulgar-índice máxima para la pinza
-    "sostenido_ms": 300,     # puño, apuntar y pulgar arriba: tiempo que hay que mantenerlos
+    "sostenido_ms": 200,     # puño, apuntar y pulgar arriba: tiempo que hay que mantenerlos (300 / 1.5)
 }
 LIMITES = {  # (mínimo, máximo, paso)
     "quietud": (0.05, 1.0, 0.05),
@@ -107,8 +107,9 @@ class Rasgos:
     muneca: tuple[float, float]
     extendidos: tuple[bool, ...]     # pulgar, índice, corazón, anular, meñique
     dist_pinza: float                # |4-8| / tam
-    postura: str                     # ABIERTA | PUNO | PINZA | APUNTAR_* | PULGAR_ARRIBA | PULGAR_ABAJO | OTRA
+    postura: str                     # ABIERTA | PUNO | PINZA | APUNTAR_* | PULGAR_ARRIBA | PULGAR_ABAJO | VICTORIA | TRES_DEDOS | OTRA
     nota: str = ""                   # por qué una postura casi-gesto no lo es (para calibrar)
+    indice: tuple[float, float] = (0.0, 0.0)   # punta del índice (landmark 8) en px: lo usa el cursor
 
 
 @dataclass
@@ -164,6 +165,10 @@ def analizar_mano(pts: np.ndarray, cfg: dict, etiqueta_gr: str | None = None) ->
         # Yema con yema y el resto relajado-abierto (≥2 de 3): lo que la separa de un
         # puño, donde el pulgar también roza el índice.
         postura = "PINZA"
+    elif ext[1] and ext[2] and ext[3] and not ext[4]:      # tres dedos (cambiar de pestaña en el PC)
+        postura = "TRES_DEDOS"
+    elif ext[1] and ext[2] and not ext[3] and not ext[4]:  # índice y corazón: "victoria" (scroll del PC)
+        postura = "VICTORIA"
     elif ext[1] and not any(ext[2:]):                      # índice solo (el pulgar da igual)
         vx, vy = pts[8] - pts[5]
         if abs(vx) >= k * abs(vy) and np.hypot(vx, vy) / tam >= LARGO_MIN_APUNTAR:
@@ -188,7 +193,8 @@ def analizar_mano(pts: np.ndarray, cfg: dict, etiqueta_gr: str | None = None) ->
         else:
             n = sum(ext)
             postura = "ABIERTA" if n == 5 else "PUNO" if n == 0 else "OTRA"
-    return Rasgos(tam, (float(pts[0][0]), float(pts[0][1])), ext, dist_pinza, postura, nota)
+    return Rasgos(tam, (float(pts[0][0]), float(pts[0][1])), ext, dist_pinza, postura, nota,
+                  (float(pts[8][0]), float(pts[8][1])))
 
 
 # --------------------------------------------------------------------------------
@@ -215,6 +221,9 @@ class ReconocedorGestos:
         ))
 
         self.estado = "INACTIVO"
+        # Con False, la palma quieta solo ACTIVA: en ACTIVO se ignora. El control del PC lo pone así
+        # porque la mano abierta es con la que se mueve el ratón y, al pararse, desactivaría el modo.
+        self.palma_desactiva = True
         self.diag = Diagnostico()
         self._ultimo_ts = -1
         self._votos: deque[str] = deque(maxlen=VOTOS)
@@ -322,6 +331,9 @@ class ReconocedorGestos:
     # -- Gestos --------------------------------------------------------------------
     def _palma_quieta(self, ts: int, r: Rasgos, conf: float, eventos: list[Evento]) -> tuple[str, float]:
         self._sost_postura = None
+        if self.estado == "ACTIVO" and not self.palma_desactiva:
+            self._palma.clear()
+            return "", 0.0
         if self._palma_bloq:               # ya disparó: hay que soltar la palma
             return "", 0.0
         x, y = r.muneca

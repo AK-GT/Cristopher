@@ -23,6 +23,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import shutil
 import threading
 import time
@@ -1215,6 +1216,186 @@ def listar_personas() -> str:
     if aviso:
         texto += f"\n\n{aviso}"
     return texto
+
+
+# --- Fase 3: gestión desde el panel del HUD ---------------------------------------
+# Las rutas /seguro/* del HUD llaman a ESTAS funciones (y a enrolar/olvidar_persona de
+# arriba): el panel es una superficie, no una segunda implementación.
+_NOMBRE_PROHIBIDO = set('\\/:*?"<>|')
+_CAPTURA_RE = re.compile(r"^[\w-]+\.jpg$")
+
+
+def nombre_valido(nombre: str) -> "str | None":
+    """El nombre acaba siendo una carpeta en disco (enrolamiento/<nombre>/): desde el
+    navegador puede llegar cualquier cosa, así que nada de separadores ni '..'.
+    Devuelve el motivo del rechazo, o None si vale."""
+    nombre = (nombre or "").strip()
+    if not nombre:
+        return "falta el nombre"
+    if len(nombre) > 40:
+        return "nombre demasiado largo (máximo 40)"
+    if nombre in (".", "..") or any(c in _NOMBRE_PROHIBIDO for c in nombre):
+        return 'el nombre no puede llevar \\ / : * ? " < > |'
+    return None
+
+
+def ruta_miniatura(nombre: str) -> "Path | None":
+    """Primera foto de enrolamiento de la persona (la de frente, por el orden del
+    guion). Solo para personas que existen en la galería: nunca una ruta arbitraria."""
+    if nombre_valido(nombre) or nombre not in {p["nombre"] for p in personas_detalle()}:
+        return None
+    fotos = sorted((_ENROLAMIENTO_DIR / nombre).glob("*.jpg"))
+    return fotos[0] if fotos else None
+
+
+def capturas_recientes(n: int = 8) -> list[dict]:
+    """Últimas capturas de intruso, más reciente primero. Solo nombre de archivo y
+    fecha: la imagen se pide aparte por nombre (ruta_captura)."""
+    if not _CAPTURAS_DIR.exists():
+        return []
+    fotos = sorted(_CAPTURAS_DIR.glob("*.jpg"), key=lambda p: p.stat().st_mtime, reverse=True)
+    return [
+        {"archivo": p.name,
+         "fecha": datetime.fromtimestamp(p.stat().st_mtime).isoformat(timespec="seconds")}
+        for p in fotos[:n]
+    ]
+
+
+def ruta_captura(archivo: str) -> "Path | None":
+    """Resuelve un nombre de captura SOLO dentro de data/seguro/capturas/."""
+    if not _CAPTURA_RE.match(archivo or ""):
+        return None
+    ruta = _CAPTURAS_DIR / archivo
+    return ruta if ruta.is_file() else None
+
+
+def autorizar_desde_captura(archivo: str, nombre: str) -> dict:
+    """"Autorizar a esta persona": la cara más grande de una captura de intruso pasa
+    por las MISMAS puertas de calidad del enrolamiento y, si las pasa, entra en la
+    galería como una foto más de `nombre`. Una captura de disparo suele ser peor que
+    una pose guiada, así que el rechazo se dice tal cual para que se sepa por qué."""
+    import cv2
+    import numpy as np
+
+    from cristopher import seguro_galeria, seguro_vision
+
+    problema = nombre_valido(nombre)
+    if problema:
+        return {"ok": False, "motivo": problema}
+    nombre = nombre.strip()
+    ruta = ruta_captura(archivo)
+    if ruta is None:
+        return {"ok": False, "motivo": "esa captura no existe"}
+    # cv2.imread no abre rutas con tildes en Windows: se lee por bytes (como _escribir_jpg).
+    frame = cv2.imdecode(np.fromfile(str(ruta), dtype=np.uint8), cv2.IMREAD_COLOR)
+    if frame is None:
+        return {"ok": False, "motivo": "no pude leer la imagen"}
+    if not _TASK_PATH.exists() and not _descargar_modelo_deteccion():
+        return {"ok": False, "motivo": "falta el modelo de detección de rostro"}
+    embedder = _obtener_embedder()
+    if embedder is None:
+        return {"ok": False, "motivo": "no hay modelo de identidad (AuraFace) disponible"}
+
+    detector = seguro_vision.Detector(_TASK_PATH, num_caras=4)
+    try:
+        caras = detector.detectar(frame, 0)   # detector recién creado: ts 0 es válido
+    finally:
+        detector.cerrar()
+    if not caras:
+        return {"ok": False, "motivo": "no veo ninguna cara en esa captura"}
+    cara = max(caras, key=lambda c: c["altura_px"])
+    crop = embedder.alinear(frame, cara["puntos"])
+    problema = seguro_galeria.calidad_enrolamiento(cara, crop)
+    if problema:
+        return {"ok": False, "motivo": problema}
+
+    galeria = _obtener_galeria()
+    emb = embedder.embedding(crop)
+    with _GALERIA_LOCK:
+        galeria.anadir(nombre, emb)
+    _guardar_recorte_enrolamiento(nombre, crop, time.time())
+    _actualizar_personas_json(nombre)
+    with _TRACKER_LOCK:
+        if _tracker is not None:
+            _tracker.reiniciar()
+    return {"ok": True, "texto": f"Añadí esa foto a «{nombre}». Con una sola foto el "
+                                 "reconocimiento es flojo: mejor completar con 'Añadir foto'."}
+
+
+def renombrar_persona(viejo: str, nuevo: str) -> dict:
+    problema = nombre_valido(nuevo)
+    if problema:
+        return {"ok": False, "motivo": problema}
+    viejo, nuevo = (viejo or "").strip(), nuevo.strip()
+    galeria = _obtener_galeria()
+    with _GALERIA_LOCK:
+        ok = galeria.renombrar(viejo, nuevo)
+    if not ok:
+        return {"ok": False, "motivo": f"no existe «{viejo}» o ya hay alguien llamado «{nuevo}»"}
+    origen = _ENROLAMIENTO_DIR / viejo
+    if origen.exists():
+        origen.rename(_ENROLAMIENTO_DIR / nuevo)
+    data = _leer_personas_json()
+    if viejo in data:
+        data[nuevo] = data.pop(viejo)
+        _escribir_personas_json(data)
+    with _TRACKER_LOCK:
+        if _tracker is not None:
+            _tracker.reiniciar()
+    return {"ok": True, "texto": f"«{viejo}» ahora es «{nuevo}»."}
+
+
+_CALIBRANDO = threading.Lock()
+
+
+def calibrar_en_segundo_plano() -> dict:
+    """Lanza scripts/calibrar_seguro.py como SUBPROCESO (descarga LFW y tarda minutos;
+    no debe bloquear el hilo HTTP ni compartir memoria con el vigilante) y vuelca su
+    salida al log del HUD. Los umbrales nuevos los recoge seguro.py solo al cambiar
+    data/seguro.json (_firma_config), sin reiniciar."""
+    if not _CALIBRANDO.acquire(blocking=False):
+        return {"ok": False, "motivo": "ya hay una calibración en marcha"}
+
+    def correr():
+        import subprocess
+        import sys
+
+        from cristopher import bus
+        from cristopher.config import ROOT
+
+        try:
+            bus.log("info", "seguro: calibrando umbrales (puede tardar unos minutos)…")
+            entorno = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
+            # python.exe, no pythonw: con pythonw no hay stdout que leer.
+            exe = sys.executable.replace("pythonw.exe", "python.exe")
+            proc = subprocess.Popen(
+                [exe, "-m", "scripts.calibrar_seguro"], cwd=str(ROOT), env=entorno,
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                encoding="utf-8", errors="replace",
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            for linea in proc.stdout:
+                linea = linea.strip()
+                # Las barras de progreso (\r) llegan como cientos de líneas: fuera.
+                if not linea or "procesadas" in linea or linea.endswith(" MB"):
+                    continue
+                bus.log("info", f"calibrar: {linea}")
+            codigo = proc.wait()
+            if codigo == 0:
+                bus.log("info", "seguro: calibración terminada, umbrales actualizados.")
+            else:
+                bus.log("error", f"seguro: la calibración falló (código {codigo}); mira las líneas de arriba.")
+        except Exception as exc:
+            bus.log("error", f"seguro: no pude lanzar la calibración ({exc})")
+        finally:
+            _CALIBRANDO.release()
+
+    threading.Thread(target=correr, daemon=True, name="seguro-calibrar").start()
+    return {"ok": True, "texto": "Calibración lanzada; el progreso sale en el log."}
+
+
+def calibrando() -> bool:
+    return _CALIBRANDO.locked()
 
 
 # --- Vista de cámara en el HUD (panel de verificación, no la Fase 3 completa) ----

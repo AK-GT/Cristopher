@@ -133,7 +133,14 @@ from cristopher.tools.torre_tools import (
     proyecto_guardar,
     torre_ver,
 )
-from cristopher.tools.gestos_tools import activar_gestos, desactivar_gestos
+from cristopher.tools.gestos_tools import (
+    activar_control_pc,
+    activar_cursor,
+    activar_gestos,
+    desactivar_control_pc,
+    desactivar_cursor,
+    desactivar_gestos,
+)
 from cristopher.tools.proyector_tools import (
     activar_proyector,
     desactivar_proyector,
@@ -1934,6 +1941,51 @@ TOOLS: list[dict[str, Any]] = [
         "parameters": {"type": "object", "properties": {}, "required": []},
         "fn": desactivar_gestos,
     },
+    {
+        "name": "activar_control_pc",
+        "description": (
+            "Activa el control del ORDENADOR con gestos de la mano, en segundo plano y con una "
+            "ventanita de la cámara en una esquina: el índice mueve el ratón del PC, pellizcar "
+            "hace clic, índice y corazón subiendo o bajando hacen scroll, el puño es play/pausa (toque) "
+            "o minimiza la ventana activa (mantenido 1 s), tres dedos barriendo a un lado cambian de pestaña "
+            "y los pulgares suben/bajan el volumen. Úsala cuando el usuario quiera manejar el PC "
+            "con la mano ('activa el control por gestos', 'quiero controlar el ordenador con la "
+            "mano'). Es distinta de activar_cursor (cursor solo dentro del HUD) y de "
+            "activar_gestos (gestos sueltos del HUD). Ctrl+F3 lo corta todo; no escribe texto."
+        ),
+        "parameters": {"type": "object", "properties": {}, "required": []},
+        "fn": activar_control_pc,
+    },
+    {
+        "name": "desactivar_control_pc",
+        "description": (
+            "Desactiva el control del PC por gestos y cierra la ventanita de la cámara "
+            "('quita el control por gestos', 'ya no controles el PC con la mano')."
+        ),
+        "parameters": {"type": "object", "properties": {}, "required": []},
+        "fn": desactivar_control_pc,
+    },
+    {
+        "name": "activar_cursor",
+        "description": (
+            "Activa el cursor por gestos: el dedo índice mueve un cursor DENTRO del HUD y "
+            "pellizcar (pulgar con índice) hace clic. Úsala cuando el usuario quiera manejar el "
+            "HUD apuntando con el dedo ('activa el cursor', 'quiero pinchar con la mano'). Es "
+            "distinta de activar_gestos (gestos sueltos: pantalla, música) aunque enciende esos "
+            "también; no mueve el ratón del PC ni confirma envíos o borrados."
+        ),
+        "parameters": {"type": "object", "properties": {}, "required": []},
+        "fn": activar_cursor,
+    },
+    {
+        "name": "desactivar_cursor",
+        "description": (
+            "Quita el cursor por gestos ('quita el cursor', 'deja de apuntar'); los gestos "
+            "sueltos siguen activos."
+        ),
+        "parameters": {"type": "object", "properties": {}, "required": []},
+        "fn": desactivar_cursor,
+    },
     # --- HUD en el proyector (segunda ventana del HUD en otro monitor) ---------
     {
         "name": "activar_proyector",
@@ -3088,7 +3140,8 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "huella_buscar_cara",
         "description": (
-            "Busca dónde más aparece una foto en internet (Yandex Images + Baidu Images, "
+            "Busca dónde más aparece una foto en internet (Yandex Images + Baidu Images + "
+            "FaceCheck.ID, "
             "búsqueda inversa visual/facial sobre datos públicos — cuantas más fuentes, "
             "más oportunidades, aunque una no encuentre nada), y si es un archivo LOCAL (no "
             "una URL) lee además sus metadatos EXIF (cámara, fecha, GPS si no se limpió "
@@ -3375,7 +3428,8 @@ _SOLO_ESCRITORIO: frozenset[str] = frozenset({
     "activar_modo_code", "desactivar_modo_code", "activar_modo_redes",
     "desactivar_modo_redes", "activar_modo_calendario", "desactivar_modo_calendario",
     "desactivar_modo_torre", "activar_proyector", "desactivar_proyector",
-    "activar_gestos", "desactivar_gestos",
+    "activar_gestos", "desactivar_gestos", "activar_cursor", "desactivar_cursor",
+    "activar_control_pc", "desactivar_control_pc",
     "activar_control_total", "desactivar_control_total",
     # Control del PC.
     "leer_portapapeles", "capturar_pantalla", "capturar_ventana_activa",

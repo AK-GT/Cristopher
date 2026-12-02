@@ -414,9 +414,43 @@ def _seguro_personas_json() -> dict:
     seguro_listar_personas(), solo que en JSON."""
     try:
         from cristopher import seguro
-        return {"personas": seguro.personas_detalle()}
+        personas = seguro.personas_detalle()
+        return {"personas": personas,
+                "aviso": seguro._aviso_recalibracion(len(personas)),
+                "calibrando": seguro.calibrando(),
+                "capturas": seguro.capturas_recientes()}
     except Exception as exc:
         return {"personas": [], "error": str(exc)}
+
+
+def _seguro_post(accion: str, data: dict) -> dict:
+    """Acciones del panel de personas (Fase 3). Directo en el hilo HTTP como el resto de
+    /seguro/*: seguro.py es self-locking, y por _JOBS esperarían al turno en curso.
+    Llaman a las MISMAS funciones que las tools de chat."""
+    from cristopher import seguro
+    try:
+        if accion == "enrolar":
+            # La sesión guiada dura ~1,5 min y habla: en su hilo, nunca en el HTTP.
+            nombre = str(data.get("persona") or "").strip()
+            problema = seguro.nombre_valido(nombre)
+            if problema:
+                return {"ok": False, "motivo": problema}
+            threading.Thread(target=seguro.enrolar, args=(nombre,), daemon=True,
+                             name="seguro-enrolar").start()
+            return {"ok": True}
+        if accion == "persona/borrar":
+            return {"ok": True, "texto": seguro.olvidar_persona(str(data.get("persona") or ""))}
+        if accion == "persona/renombrar":
+            return seguro.renombrar_persona(str(data.get("persona") or ""),
+                                            str(data.get("nuevo") or ""))
+        if accion == "captura/autorizar":
+            return seguro.autorizar_desde_captura(str(data.get("archivo") or ""),
+                                                  str(data.get("persona") or ""))
+        if accion == "calibrar":
+            return seguro.calibrar_en_segundo_plano()
+    except Exception as exc:
+        return {"ok": False, "motivo": str(exc)}
+    return {"ok": False, "motivo": "acción desconocida"}
 
 
 def _concentracion_estado() -> dict:
@@ -581,6 +615,24 @@ def _modo_gestos_set(activo: bool) -> dict:
     (estado_gestos.activar if activo else estado_gestos.desactivar)()
     bus.set_gestos(activo, False)
     return {"ok": True, "activo": activo}
+
+
+def _modo_cursor_set(activo: bool) -> dict:
+    """Modo cursor de los gestos (🖱): el índice mueve un cursor del HUD y la pinza hace clic.
+    Solo con los gestos encendidos; si no, se dice en vez de fingir que se activó."""
+    from cristopher import estado_gestos
+    if activo and not estado_gestos.esta_activo():
+        return {"ok": False, "activo": False, "error": "activa primero los gestos (✋)"}
+    (estado_gestos.activar_cursor if activo else estado_gestos.desactivar_cursor)()
+    bus.set_cursor(activo)
+    return {"ok": True, "activo": activo}
+
+
+def _modo_pc_set(activo: bool) -> dict:
+    """Control del PC por gestos (🖥): la mano maneja el ratón real. Abre la ventanita de la esquina."""
+    from cristopher import escritorio_gestos
+    mensaje = (escritorio_gestos.activar_modo if activo else escritorio_gestos.desactivar_modo)()
+    return {"ok": True, "activo": activo, "mensaje": mensaje}
 
 
 def _gesto_pantalla(paso: int) -> None:
@@ -854,6 +906,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(_seguro_estado_json())
         if self.path == "/seguro/personas":
             return self._json(_seguro_personas_json())
+        if self.path.startswith(("/seguro/miniatura?", "/seguro/captura?")):
+            return self._seguro_imagen()
         # El <img> del panel le cuelga un `?<timestamp>` para saltarse la caché del
         # navegador, así que aquí NO vale comparar por igualdad (mismo motivo que
         # /sesiones más abajo): con la query string no entraba nunca y el stream
@@ -931,6 +985,25 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(datos)))
         # inline: PDF e imágenes se ven en el propio navegador; el resto se descarga.
         self.send_header("Content-Disposition", f"inline; filename*=UTF-8''{quote(nombre)}")
+        self.end_headers()
+        self.wfile.write(datos)
+
+    def _seguro_imagen(self):
+        # Miniatura de una persona o captura de intruso. Se resuelve SOLO por nombre
+        # dentro de data/seguro/ (seguro valida), nunca por ruta que mande el navegador.
+        from cristopher import seguro
+        qs = parse_qs(urlparse(self.path).query)
+        if self.path.startswith("/seguro/miniatura?"):
+            ruta = seguro.ruta_miniatura((qs.get("persona") or [""])[0])
+        else:
+            ruta = seguro.ruta_captura((qs.get("f") or [""])[0])
+        if ruta is None:
+            return self.send_error(404)
+        datos = ruta.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(datos)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(datos)
 
@@ -1058,6 +1131,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._post_seguro_desactivar()
         if self.path == "/seguro/enrolar/pausa":
             return self._post_seguro_pausa()
+        if self.path in ("/seguro/enrolar", "/seguro/persona/borrar", "/seguro/persona/renombrar",
+                         "/seguro/captura/autorizar", "/seguro/calibrar"):
+            return self._json(_seguro_post(self.path.removeprefix("/seguro/"), self._body_json()))
         if self.path == "/modo_code":
             return self._post_modo_code()
         if self.path == "/modo_redes":
@@ -1073,6 +1149,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._post_modo_voz()
         if self.path == "/modo_gestos":
             return self._post_modo_gestos()
+        if self.path == "/modo_cursor":
+            return self._post_modo_cursor()
+        if self.path == "/modo_pc":
+            return self._post_modo_pc()
+        if self.path == "/gestos_widget/cerrar":
+            from cristopher.hud import gestos_widget
+            return self._json({"ok": True, "cerrados": gestos_widget.cerrar_proceso()})
         if self.path == "/modo_auto":
             return self._post_modo_auto()
         if self.path == "/redes/refrescar":
@@ -1312,6 +1395,14 @@ class Handler(BaseHTTPRequestHandler):
     def _post_modo_redes(self):
         data = self._body_json()
         self._json(_modo_redes_set(bool(data.get("activo"))))
+
+    def _post_modo_pc(self):
+        data = self._body_json()
+        self._json(_modo_pc_set(bool(data.get("activo"))))
+
+    def _post_modo_cursor(self):
+        data = self._body_json()
+        self._json(_modo_cursor_set(bool(data.get("activo"))))
 
     def _post_modo_gestos(self):
         data = self._body_json()

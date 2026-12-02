@@ -80,6 +80,10 @@ from socid_extractor import extract, mutate_url, parse as socid_parse
 
 from cristopher.browser import get_browser
 from cristopher.config import (
+    FACECHECK_API_TOKEN,
+    HUELLA_FACECHECK_DEMO,
+    HUELLA_FACECHECK_SCORE_MIN,
+    HUELLA_FACECHECK_TIMEOUT,
     HUELLA_AVATAR_TIMEOUT,
     HUELLA_BFS_WORKERS_POR_NIVEL,
     HUELLA_BIO_SIMILITUD_UMBRAL,
@@ -1388,6 +1392,48 @@ def _anadir_hallazgo_cara(dossier: Dossier, nodo_pivote: Nodo, url: str, fuente:
     dossier.aristas.append(Arista(origen=nodo_pivote.id, destino=nodo_id, tipo_enlace="aparece_en", fuente=fuente, peso=0.4))
 
 
+_FACECHECK_URL = "https://facecheck.id"
+
+
+def _buscar_facecheck(imagen: str) -> list[dict]:
+    """FaceCheck.ID: sube la foto (`/api/upload_pic`) y sondea `/api/search` hasta
+    que hay resultados. Devuelve [{url, score}] con score >= HUELLA_FACECHECK_SCORE_MIN.
+    Las miniaturas base64 se descartan a propósito: pesan y son caras de terceros.
+    Lanza RuntimeError con el mensaje de la API ante cualquier fallo."""
+    if imagen.startswith(("http://", "https://")):
+        resp = requests.get(imagen, timeout=HUELLA_TIMEOUT)
+        resp.raise_for_status()
+        datos_img, nombre = resp.content, "foto.jpg"
+    else:
+        datos_img, nombre = Path(imagen).read_bytes(), Path(imagen).name
+
+    cabeceras = {"accept": "application/json", "Authorization": FACECHECK_API_TOKEN}
+    r = requests.post(
+        f"{_FACECHECK_URL}/api/upload_pic",
+        headers=cabeceras,
+        files={"images": (nombre, datos_img)},
+        data={"id_search": ""},
+        timeout=HUELLA_TIMEOUT,
+    ).json()
+    if r.get("error"):
+        raise RuntimeError(f"{r['error']} ({r.get('code')})")
+
+    cuerpo = {"id_search": r["id_search"], "with_progress": True, "status_only": False, "demo": HUELLA_FACECHECK_DEMO}
+    limite = time.monotonic() + HUELLA_FACECHECK_TIMEOUT
+    while time.monotonic() < limite:
+        r = requests.post(f"{_FACECHECK_URL}/api/search", headers=cabeceras, json=cuerpo, timeout=HUELLA_TIMEOUT).json()
+        if r.get("error"):
+            raise RuntimeError(f"{r['error']} ({r.get('code')})")
+        if r.get("output"):
+            return [
+                {"url": it["url"], "score": it.get("score", 0)}
+                for it in r["output"].get("items", [])
+                if it.get("url") and it.get("score", 0) >= HUELLA_FACECHECK_SCORE_MIN
+            ]
+        time.sleep(1)
+    raise RuntimeError(f"sin resultados tras {HUELLA_FACECHECK_TIMEOUT}s")
+
+
 def buscar_cara(imagen: str) -> Dossier:
     """Pivote CARA: dónde más aparece una foto, vía búsqueda inversa en varios
     motores (Tanda D: Yandex; Tanda S: + Baidu Images) — "cuantas más fuentes
@@ -1467,6 +1513,19 @@ def buscar_cara(imagen: str) -> Dossier:
             resultados_baidu = []
         for r in resultados_baidu:
             _anadir_hallazgo_cara(dossier, nodo_pivote, r["url"], "baidu_images")
+
+    # --- Motor 3: FaceCheck.ID (API de pago) ---
+    if not FACECHECK_API_TOKEN:
+        dossier.errores.append("FaceCheck: sin FACECHECK_API_TOKEN, motor omitido")
+    else:
+        # En demo los resultados son de relleno: fuente aparte para que nunca
+        # corroboren un hallazgo real de Yandex/Baidu.
+        fuente_fc = "facecheck_demo" if HUELLA_FACECHECK_DEMO else "facecheck"
+        try:
+            for r in _buscar_facecheck(imagen):
+                _anadir_hallazgo_cara(dossier, nodo_pivote, r["url"], fuente_fc)
+        except Exception as exc:
+            dossier.errores.append(f"FaceCheck: {exc}")
 
     get_huella().guardar_dossier(dossier)
     return dossier

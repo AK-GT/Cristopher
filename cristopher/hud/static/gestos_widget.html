@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CRISTOPHER · gestos</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #05080d; color: #C6D6E4; overflow: hidden;
+      font: 12px/1.2 "Segoe UI", system-ui, sans-serif; user-select: none; }
+    .ventana { display: flex; flex-direction: column; height: 100%;
+      border: 1px solid rgba(46,168,255,.35); box-sizing: border-box; }
+    .barra { flex: 0 0 22px; display: flex; align-items: stretch; background: #0b1118;
+      border-bottom: 1px solid rgba(46,168,255,.28); }
+    .arrastre { flex: 1; display: flex; align-items: center; padding: 0 8px; letter-spacing: .14em;
+      font-size: 10px; color: #67E8F9; cursor: move; }
+    #cerrar { width: 26px; border: 0; background: transparent; color: #8CA5B8; cursor: pointer; font-size: 12px; }
+    #cerrar:hover { background: #7a2a2a; color: #fff; }
+    #vista { flex: 1 1 auto; min-height: 0; width: 100%; object-fit: cover; background: #000; display: block; }
+    .estado { flex: 0 0 20px; display: flex; align-items: center; padding: 0 8px; font-size: 11px;
+      background: #0b1118; border-top: 1px solid rgba(46,168,255,.28); color: #8CA5B8;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .estado.activo { color: #7CFFB0; }
+    .estado.aviso { color: #F5B942; }
+  </style>
+</head>
+<body>
+  <div class="ventana">
+    <div class="barra">
+      <div class="arrastre pywebview-drag-region">GESTOS · CONTROL DEL PC</div>
+      <button id="cerrar" title="Cerrar la ventanita (el control del PC sigue activo)">✕</button>
+    </div>
+    <img id="vista" alt="vista de la cámara" />
+    <div class="estado" id="estado">conectando…</div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      const vista = document.getElementById("vista");
+      const estado = document.getElementById("estado");
+
+      // La imagen es el stream MJPEG del servidor. Devuelve 204 mientras los gestos no estén
+      // activos (o el servidor aún arranca): se reintenta hasta que haya imagen.
+      function conectar() { vista.src = "/gestos/preview?" + Date.now(); }
+      vista.addEventListener("error", () => setTimeout(conectar, 1500));
+      conectar();
+
+      // La X pide al HUD que cierre esta ventana (HTTP): el puente js_api de pywebview no fue fiable.
+      document.getElementById("cerrar").addEventListener("click", () => {
+        fetch("/gestos_widget/cerrar", { method: "POST" }).catch(() => window.close());
+      });
+
+      // Estado real del backend. El autocierre (modo apagado o HUD caído) lo hace el proceso
+      // Python de la ventana (hud/gestos_widget.py); aquí solo se pinta.
+      async function sondear() {
+        try {
+          const r = await fetch("/estado", { cache: "no-store" });
+          const g = (await r.json()).gestos || {};
+          if (!g.activo || !g.pc) {
+            estado.className = "estado aviso";
+            estado.textContent = "control del PC apagado";
+            return;
+          }
+          if (g.escuchando) {
+            estado.className = "estado activo";
+            estado.textContent = "PC ACTIVO · Ctrl+F3 lo corta todo";
+          } else {
+            estado.className = "estado";
+            estado.textContent = "en espera · palma quieta 1 s para activar";
+          }
+        } catch (_) {
+          estado.className = "estado aviso";
+          estado.textContent = "sin conexión con CRISTOPHER…";
+        }
+      }
+      sondear();
+      setInterval(sondear, 1000);
+    })();
+  </script>
+</body>
+</html>

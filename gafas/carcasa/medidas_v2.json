@@ -1,0 +1,95 @@
+{
+ "largo_mm": 75.7,
+ "alto_mm": 25.6,
+ "sobresale_de_la_patilla_mm": 12.7,
+ "cuerpo": {
+  "caja": [
+   75.7,
+   25.6,
+   11.5
+  ],
+  "gramos_macizo": 7.2
+ },
+ "tapa": {
+  "caja": [
+   75.7,
+   25.6,
+   8.2
+  ],
+  "gramos_macizo": 3.4
+ },
+ "comprobaciones": [
+  [
+   "camara no choca con el cuerpo",
+   true
+  ],
+  [
+   "camara no choca con la tapa",
+   true
+  ],
+  [
+   "fpc no choca con el cuerpo",
+   true
+  ],
+  [
+   "fpc no choca con la tapa",
+   true
+  ],
+  [
+   "xiao no choca con el cuerpo",
+   true
+  ],
+  [
+   "xiao no choca con la tapa",
+   true
+  ],
+  [
+   "usb no choca con el cuerpo",
+   true
+  ],
+  [
+   "usb no choca con la tapa",
+   true
+  ],
+  [
+   "bateria no choca con el cuerpo",
+   true
+  ],
+  [
+   "bateria no choca con la tapa",
+   true
+  ],
+  [
+   "antena no choca con el cuerpo",
+   true
+  ],
+  [
+   "antena no choca con la tapa",
+   true
+  ],
+  [
+   "interruptor no choca con el cuerpo",
+   true
+  ],
+  [
+   "interruptor no choca con la tapa",
+   true
+  ],
+  [
+   "cuerpo y tapa no se pisan",
+   true
+  ],
+  [
+   "la tapa no choca con la patilla",
+   true
+  ],
+  [
+   "el cuerpo no choca con la montura",
+   true
+  ],
+  [
+   "la cámara ve por la ventana",
+   true
+  ]
+ ]
+}

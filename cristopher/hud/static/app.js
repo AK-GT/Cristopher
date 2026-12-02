@@ -837,6 +837,7 @@
         case "modo_voz": setModoVoz(m.datos); break;
         case "modo_auto": setModoAuto(m.datos); break;
         case "gestos": setGestos(m.datos); break;
+        case "cursor": window.__hudCursor && window.__hudCursor(m.datos); break;
         // Abrir/cerrar la vista de cámara pedido desde el chat o por voz (tools
         // seguro_ver_camara / seguro_ocultar_camara). Hook como el de code.js: el
         // panel vive en su propia IIFE más abajo, y el widget flotante no lo tiene.
@@ -1198,7 +1199,11 @@
   const btnGestos = $("btn-gestos");
   const gestosVista = $("gestos-vista");
   const gestosVistaImg = $("gestos-vista-img");
+  const btnCursor = $("btn-cursor");
+  const btnPc = $("btn-pc");
   let gestosActivo = false;
+  let cursorActivo = false;
+  let pcActivo = false;
   function setGestos(g) {
     g = g || {};
     const antes = gestosActivo;
@@ -1212,6 +1217,15 @@
       gestosVistaImg.removeAttribute("src");
       gestosVista.hidden = true;
     }
+    cursorActivo = gestosActivo && !!g.cursor;
+    btnCursor.classList.toggle("sel", cursorActivo);
+    btnCursor.title = cursorActivo ? "Cursor con el dedo: ACTIVO (índice mueve, pinza = clic)"
+                                   : "Cursor con el dedo: desactivado";
+    document.body.dataset.cursor = cursorActivo ? "1" : "0";
+    pcActivo = gestosActivo && !!g.pc;
+    btnPc.classList.toggle("sel", pcActivo);
+    btnPc.title = pcActivo ? "Control del PC con gestos: ACTIVO (Ctrl+F3 lo corta)"
+                           : "Control del PC con gestos: desactivado";
     btnGestos.classList.toggle("sel", gestosActivo);
     btnGestos.classList.toggle("escuchando", gestosActivo && !!g.escuchando);
     btnGestos.title = !gestosActivo ? "Gestos con la mano: desactivados"
@@ -1225,6 +1239,23 @@
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ activo }),
     }).catch(() => setGestos({ activo: !activo }));
+  });
+  btnPc.addEventListener("click", () => {
+    fetch("/modo_pc", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ activo: !pcActivo }),
+    }).then((r) => r.json()).then((d) => {
+      if (d.mensaje) addAlerta({ nivel: 1, texto: d.mensaje, hora: "" });
+    }).catch(() => {});      // el SSE "gestos" repinta el botón con el estado real
+  });
+  btnCursor.addEventListener("click", () => {
+    const activo = !cursorActivo;
+    fetch("/modo_cursor", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ activo }),
+    }).then((r) => r.json()).then((d) => {
+      if (!d.ok) addAlerta({ nivel: 2, texto: d.error || "No se pudo activar el cursor", hora: "" });
+    }).catch(() => {});      // el SSE "gestos" repinta el botón con el estado real
   });
   setGestos({});
 
@@ -1415,19 +1446,128 @@
   setInterval(notasTick, 4000);
 
   // ---------- MODO SEGURO · PERSONAS (lista blanca, por polling como notas) ----------
+  // Fase 3: alta (sesión guiada), añadir foto, renombrar, borrar, recalibrar y
+  // "autorizar a este intruso". Todo llama a /seguro/* → las MISMAS funciones que las
+  // tools de chat. La sesión guiada abre sola el panel de cámara (evento enrolamiento).
+  let sgUltimo = "";       // no repintar si nada cambió (y no parpadean las miniaturas)
+  let sgEditando = false;  // con un renombrado a medias el poll no puede pisar el input
+  const sgEsc = (s) => esc(s).replace(/"/g, "&quot;");
+  const sgPost = (ruta, cuerpo) => fetch(ruta, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(cuerpo || {}),
+  }).then((r) => r.json());
+  function sgMsg(t) { const m = $("sg-msg"); if (m) m.textContent = t || ""; }
+  function sgNombre() { return ($("sg-nombre").value || "").trim(); }
+  async function sgAccion(ruta, cuerpo, okTexto) {
+    let r;
+    try { r = await sgPost(ruta, cuerpo); } catch (e) { r = { ok: false, motivo: "sin respuesta del HUD" }; }
+    sgMsg(r.ok ? (r.texto || okTexto || "") : "✗ " + (r.motivo || "falló"));
+    sgUltimo = "";
+    seguroPersonasTick();
+    return r;
+  }
+  // Calidad del enrolamiento por nº de fotos: <5 no se puede ni calibrar, 10+ (casi
+  // todo el guion de poses) es lo que pide el plan.
+  function sgCalidad(n) {
+    if (n < 5) return ["c-mala", "pocas fotos"];
+    if (n < 10) return ["c-media", "aceptable"];
+    return ["c-buena", "buena"];
+  }
+
   function pintarSeguroPersonas(d) {
     const el = $("seguro-personas");
-    if (!el) return;
+    if (!el || sgEditando) return;
+    const firma = JSON.stringify(d);
+    if (firma === sgUltimo) return;
+    sgUltimo = firma;
     const list = (d && d.personas) || [];
-    if (!list.length) { el.innerHTML = '<div class="empty">nadie autorizado todavía</div>'; return; }
-    el.innerHTML = list.map((p) => {
-      const fecha = (p.creado || "").replace("T", " ").slice(0, 16);
-      return `<div class="item"><small>${esc(p.fotos)} foto(s)${fecha ? " · desde " + esc(fecha) : ""}</small>${esc(p.nombre)}</div>`;
-    }).join("");
+    el.innerHTML = list.length ? list.map((p) => {
+      const [cls, txt] = sgCalidad(p.fotos);
+      const n = sgEsc(p.nombre);
+      return `<div class="item" data-persona="${n}">` +
+        `<img src="/seguro/miniatura?persona=${encodeURIComponent(p.nombre)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'sg-sin-foto'}))" />` +
+        `<div class="sg-info"><small>${esc(p.fotos)} foto(s) · <span class="sg-calidad ${cls}">${txt}</span></small>` +
+        `<span class="sg-n">${esc(p.nombre)}</span>` +
+        `<div class="sg-acciones"><button class="sp-btn" data-acc="foto">añadir foto</button>` +
+        `<button class="sp-btn" data-acc="renombrar">renombrar</button>` +
+        `<button class="sp-btn" data-acc="borrar">borrar</button></div></div></div>`;
+    }).join("") : '<div class="empty">nadie autorizado todavía</div>';
+
+    $("sg-aviso").textContent = d.calibrando ? "calibrando… (mira el log)" : (d.aviso || "");
+    $("sg-calibrar").disabled = !!d.calibrando || !list.length;
+
+    const caps = (d && d.capturas) || [];
+    $("sg-intrusos").innerHTML = caps.length ? caps.map((c) =>
+      `<div class="sg-intruso"><img src="/seguro/captura?f=${encodeURIComponent(c.archivo)}" alt="captura de intruso" />` +
+      `${esc((c.fecha || "").replace("T", " ").slice(5, 16))}` +
+      `<button class="sp-btn" data-archivo="${sgEsc(c.archivo)}">autorizar</button></div>`
+    ).join("") : '<div class="empty">ninguno</div>';
   }
   function seguroPersonasTick() {
     fetch("/seguro/personas").then((r) => r.json()).then(pintarSeguroPersonas).catch(() => {});
   }
+
+  (function () {
+    const lista = $("seguro-personas");
+    if (!lista) return;
+    $("sg-anadir").addEventListener("click", () => {
+      const n = sgNombre();
+      if (!n) return sgMsg("✗ escribe el nombre primero");
+      sgAccion("/seguro/enrolar", { persona: n },
+        `Sesión guiada de «${n}» en marcha: sigue las instrucciones del panel de cámara.`);
+    });
+    $("sg-calibrar").addEventListener("click", () => sgAccion("/seguro/calibrar"));
+    $("sg-intrusos").addEventListener("click", (ev) => {
+      const b = ev.target.closest("button[data-archivo]");
+      if (!b) return;
+      const n = sgNombre();
+      if (!n) return sgMsg("✗ escribe arriba el nombre de esa persona y vuelve a pulsar «autorizar»");
+      sgAccion("/seguro/captura/autorizar", { archivo: b.dataset.archivo, persona: n });
+    });
+    lista.addEventListener("click", (ev) => {
+      const b = ev.target.closest("button[data-acc]");
+      if (!b) return;
+      const item = b.closest(".item");
+      const persona = item.dataset.persona;
+      if (b.dataset.acc === "foto") {
+        sgAccion("/seguro/enrolar", { persona },
+          `Sesión guiada para añadir fotos a «${persona}»: mira el panel de cámara.`);
+      } else if (b.dataset.acc === "borrar") {
+        // Doble clic en el propio botón en vez de confirm(): borra fotos Y embedding.
+        if (!b.classList.contains("sg-confirmar")) {
+          b.classList.add("sg-confirmar");
+          b.textContent = "¿seguro?";
+          sgEditando = true;
+          setTimeout(() => { sgEditando = false; sgUltimo = ""; seguroPersonasTick(); }, 3000);
+          return;
+        }
+        sgEditando = false;
+        sgAccion("/seguro/persona/borrar", { persona });
+      } else if (b.dataset.acc === "renombrar") {
+        sgEditando = true;
+        const span = item.querySelector(".sg-n");
+        const inp = Object.assign(document.createElement("input"),
+          { className: "sg-renombrar", value: persona, maxLength: 40 });
+        span.replaceWith(inp);
+        inp.focus(); inp.select();
+        const terminar = (guardar) => {
+          if (!sgEditando) return;
+          sgEditando = false;
+          const nuevo = inp.value.trim();
+          if (guardar && nuevo && nuevo !== persona) {
+            sgAccion("/seguro/persona/renombrar", { persona, nuevo });
+          } else { sgUltimo = ""; seguroPersonasTick(); }
+        };
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") terminar(true);
+          if (e.key === "Escape") terminar(false);
+          e.stopPropagation();   // que H/E/espacio del HUD no se disparen escribiendo
+        });
+        inp.addEventListener("blur", () => terminar(true));
+      }
+    });
+    $("sg-nombre").addEventListener("keydown", (e) => e.stopPropagation());
+  })();
   seguroPersonasTick();
   setInterval(seguroPersonasTick, 5000);
 

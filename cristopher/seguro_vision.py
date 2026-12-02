@@ -1,6 +1,6 @@
 """Modo Seguro: visión pura. Sin cámara, sin hilos, sin estado global.
 
-Portado de `prototipo_seguro.py` (banco de pruebas ya validado con webcam real) — la
+Portado del antiguo `prototipo_seguro.py` (banco de pruebas validado con webcam real, ya borrado) — la
 matemática y los gotchas documentados aquí vienen de ese prototipo, no se han re-derivado.
 Diferencia central con el prototipo: aquí no hay un `CFG` global de módulo — todo lo que
 antes se leía de `CFG` entra como parámetro explícito (`cfg`, `signo_mirada`, `usar_mirada`),

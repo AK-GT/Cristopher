@@ -90,7 +90,19 @@
       <div class="panel-title" style="margin-top:18px">PROGRAMADAS</div>
       <div class="programadas" id="programadas"><div class="empty">sin tareas programadas</div></div>
       <div class="panel-title" style="margin-top:18px">MODO SEGURO · PERSONAS</div>
-      <div class="notas" id="seguro-personas"><div class="empty">nadie autorizado todavía</div></div>
+      <div class="sg-alta">
+        <input id="sg-nombre" maxlength="40" placeholder="nombre de la persona" autocomplete="off" />
+        <button type="button" id="sg-anadir" class="sp-btn">+ AÑADIR</button>
+      </div>
+      <div class="sg-nota">Guarda su cara en este PC, sin cifrar: pídele permiso antes.</div>
+      <div class="sg-msg" id="sg-msg"></div>
+      <div class="notas sg-personas" id="seguro-personas"><div class="empty">nadie autorizado todavía</div></div>
+      <div class="sg-pie">
+        <button type="button" id="sg-calibrar" class="sp-btn">RECALIBRAR</button>
+        <span id="sg-aviso"></span>
+      </div>
+      <div class="sg-sub">ÚLTIMOS INTRUSOS</div>
+      <div class="sg-intrusos" id="sg-intrusos"><div class="empty">ninguno</div></div>
     </aside>
 
     <!-- Barra NOW PLAYING: estado real del reproductor de música -->
@@ -158,6 +170,8 @@
         </div>
         <button type="button" id="btn-tts" title="Respuesta hablada">🔇</button>
         <button type="button" id="btn-gestos" title="Gestos con la mano: desactivados">✋</button>
+        <button type="button" id="btn-cursor" title="Cursor con el dedo: desactivado">🖱</button>
+        <button type="button" id="btn-pc" title="Control del PC con gestos: desactivado">🖥</button>
         <button type="button" id="btn-auto" title="Modo automático: desactivado">⚡</button>
         <button type="button" id="btn-adjuntar" title="Adjuntar imagen o audio">📎</button>
         <button type="button" id="btn-grabar" title="Grabar audio">🎤</button>
@@ -477,6 +491,9 @@
     <img id="gestos-vista-img" alt="vista del modo gestos" />
   </div>
 
+  <!-- Cursor virtual de los gestos (índice = mover, pinza = clic); fuera de .hud a propósito -->
+  <div id="cursor-gestos" hidden></div>
+
   <script src="three.min.js"></script>
   <script src="app.js"></script>
   <script src="widgets.js"></script>
@@ -484,6 +501,7 @@
   <script src="redes.js"></script>
   <script src="calendario.js"></script>
   <script src="torre.js"></script>
+  <script src="cursor.js"></script>
   <script src="bg.js"></script>
 </body>
 </html>

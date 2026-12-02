@@ -43,7 +43,7 @@ _estado: dict[str, Any] = {
     "seguro": {"activo": False, "fase": "INACTIVO"},  # snapshot de seguro.estado_actual()
     # Gestos con la webcam: activo = modo encendido; escuchando = el reconocedor está en ACTIVO
     # (palma quieta hecha) y reacciona a los gestos.
-    "gestos": {"activo": False, "escuchando": False},
+    "gestos": {"activo": False, "escuchando": False, "cursor": False, "pc": False},
 }
 _log: deque = deque(maxlen=200)   # trazas recientes: [{kind, text, hora}]
 _subs: list[queue.Queue] = []     # colas de suscriptores SSE
@@ -178,9 +178,38 @@ def set_gestos(activo: bool, escuchando: bool) -> None:
     """Modo gestos (estado_gestos.py + gestos_hilo.py): el botón ✋ del HUD pinta `activo` y
     resalta `escuchando`. Lo publican el hilo (cambios de ACTIVO/INACTIVO) y las tools."""
     with _LOCK:
-        _estado["gestos"] = {"activo": activo, "escuchando": escuchando and activo}
+        previo = _estado["gestos"]
+        _estado["gestos"] = {"activo": activo, "escuchando": escuchando and activo,
+                             "cursor": bool(activo and previo.get("cursor")),
+                             "pc": bool(activo and previo.get("pc"))}
         datos = dict(_estado["gestos"])
     _emit("gestos", datos)
+
+
+def set_cursor(activo: bool) -> None:
+    """Modo cursor de los gestos (estado_gestos.py): el botón 🖱 del HUD lo refleja."""
+    with _LOCK:
+        g = _estado["gestos"]
+        _estado["gestos"] = {**g, "cursor": bool(activo and g["activo"]), "pc": g["pc"] and not activo}
+        datos = dict(_estado["gestos"])
+    _emit("gestos", datos)
+
+
+def set_pc(activo: bool) -> None:
+    """Modo control del PC por gestos (estado_gestos.py): ratón y multimedia del sistema.
+    Excluyente con el cursor del HUD; el botón 🖥 y la ventanita lo reflejan."""
+    with _LOCK:
+        g = _estado["gestos"]
+        _estado["gestos"] = {**g, "pc": bool(activo and g["activo"]), "cursor": g["cursor"] and not activo}
+        datos = dict(_estado["gestos"])
+    _emit("gestos", datos)
+
+
+def cursor_gestos(datos: dict) -> None:
+    """Posición/clic del cursor virtual (gestos_hilo.py). EFÍMERO a propósito, solo `_emit`:
+    ~25 mensajes/s que no deben tocar el `_log` ni el snapshot. Lleva `destino` ('normal' |
+    'proyector') porque el SSE llega a TODAS las ventanas del HUD y solo una debe ejecutar clics."""
+    _emit("cursor", datos)
 
 
 def set_modo_auto(activo: bool) -> None:

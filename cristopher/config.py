@@ -393,6 +393,15 @@ HUELLA_NARRATIVA_TIMEOUT = int(os.getenv("CRISTOPHER_HUELLA_NARRATIVA_TIMEOUT", 
 # si algún día empieza a bloquear (mismo espíritu que HUELLA_NARRATIVA_ACTIVA).
 HUELLA_CARA_BAIDU_ACTIVO = os.getenv("CRISTOPHER_HUELLA_CARA_BAIDU", "1") == "1"
 
+# --- Búsqueda por cara, 3er motor: FaceCheck.ID (API REST, de pago) ------------
+# Sin token el motor se omite (y se dice en el dossier). Cada búsqueda real cuesta
+# 3 créditos (~0,30 USD); en modo demo no gasta nada pero los resultados no valen
+# (solo escanea 100k caras) — por eso demo viene ENCENDIDO hasta que se ponga a 0.
+FACECHECK_API_TOKEN = os.getenv("FACECHECK_API_TOKEN", "")
+HUELLA_FACECHECK_DEMO = os.getenv("CRISTOPHER_FACECHECK_DEMO", "1") == "1"
+HUELLA_FACECHECK_SCORE_MIN = int(os.getenv("CRISTOPHER_FACECHECK_SCORE_MIN", "80"))
+HUELLA_FACECHECK_TIMEOUT = int(os.getenv("CRISTOPHER_FACECHECK_TIMEOUT", "180"))
+
 # --- Integración de WhatsApp (Baileys, Node.js) -------------------------------
 # Baileys es una librería NO OFICIAL que reimplementa el protocolo de WhatsApp Web;
 # usarla conlleva riesgo de que Meta limite o banee el número. Decisión ya tomada por

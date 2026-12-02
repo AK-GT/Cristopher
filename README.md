@@ -311,6 +311,7 @@ Son estados que cambian cómo se comporta o cómo se ve el HUD. Todos se activan
 | **Code** | El HUD se transforma en un panel de sesiones de Claude Code y el agente razona como gestor de esas sesiones. |
 | **Redes** | El HUD se transforma en el dashboard de YouTube/Instagram/TikTok. (Excluyente con el modo Code.) |
 | **Control total** | CRISTOPHER maneja el ratón y el teclado por su cuenta: mira la pantalla, decide **una** acción, la pasa por unos guardarraíles en código y la ejecuta. Repite hasta terminar o agotar el límite de pasos/tiempo. |
+| **Seguro** | Vigila la webcam y, si alguien que **no** está en tu lista blanca mira la pantalla, bloquea Windows y pide la contraseña. Las personas se gestionan desde el panel *Modo Seguro · Personas* del HUD. |
 
 ### Sobre el Modo Control Total
 
@@ -325,6 +326,25 @@ Es el modo con más poder y por eso el que más frenos lleva:
 - **Límites duros** de pasos y de tiempo por sesión.
 - Un borde de pantalla y un widget flotante te muestran en todo momento que está activo y
   qué está haciendo.
+
+
+### Sobre el Modo Seguro (y tu privacidad)
+
+**Qué protege:** que alguien se siente delante del PC desbloqueado mientras no estás. Al
+detectar una cara desconocida mirando la pantalla, bloquea Windows (`LockWorkStation`) y
+guarda **una** foto del momento. **Qué no protege:** no sustituye a bloquear el PC al
+levantarte, la cara **nunca desbloquea** (solo la contraseña), y con poca luz o la cara
+muy girada puede no ver a nadie.
+
+- La cámara **solo se abre con el modo activo** o durante un enrolamiento; nunca al
+  arrancar `python -m cristopher`. El LED de la webcam lo avisa siempre.
+- **No graba vídeo.** Solo guarda una foto por disparo, en `data/seguro/capturas/`.
+- `data/seguro/` contiene **datos biométricos sin cifrar** (fotos de enrolamiento y sus
+  embeddings). Está fuera de git, pero cualquiera con acceso a tu usuario puede leerlo.
+- Si añades a otra persona, guardas **su** biometría: pídele permiso. El panel lo recuerda.
+- Con más gente en la lista, más fácil que un desconocido se parezca a alguien: el panel
+  avisa cuando toca **recalibrar** (botón *Recalibrar*, mide la falsa aceptación de verdad
+  contra un dataset público de caras).
 
 ---
 
@@ -452,9 +472,7 @@ confunde sobre qué existe de verdad. Lo que queda en el repo es esto:
 | `CLAUDE.md` | Las reglas de trabajo, las decisiones de arquitectura y el *porqué* de cada pieza. **Manda sobre todo lo demás.** |
 | `cristopher_mega_prompt.md` | El prompt de identidad de referencia (el de runtime va embebido en `agent.py`). |
 | `HERRAMIENTA_BUSQUEDA.md` | El diseño del motor de huella digital: qué fuente cubre cada pivote y los umbrales de puntuación que el código cita por sección. |
-| `PROMPT_modo_seguro_para_claude_code.md` | **El único plan aún sin construir**: Modo Seguro (detectar por webcam si estás delante y mirando). Hay prototipo (`prototipo_seguro.py`), no hay integración. |
 
 **Siguiente parada (Fase 9, pulido):** interrupciones de voz (barge-in) en todos los modos,
 respuesta en streaming, "habla mientras trabaja" en tareas largas y bajar la latencia de
-escuchar → pensar → responder. En paralelo, el **Modo Seguro** está diseñado y con
-prototipo, pendiente de construir.
+escuchar → pensar → responder.
