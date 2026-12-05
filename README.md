@@ -151,7 +151,7 @@ Todos los comandos se ejecutan en PowerShell desde la carpeta del proyecto.
 ### 1. Clonar el repositorio
 
 ```powershell
-git clone <url-del-repositorio> Cristopher
+git clone https://github.com/AK-GT/Cristopher.git
 cd Cristopher
 ```
 
