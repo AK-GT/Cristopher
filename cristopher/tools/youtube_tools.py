@@ -16,7 +16,7 @@ Shorts; se acota a un máximo razonable en vez de paginar sin límite.
 servicio autorizado que las tools de lectura (`get_youtube_service`) — el scope
 `youtube.upload` se añadió a `YOUTUBE_SCOPES` en config.py, así que solo hace
 falta reconectar el alias una vez (`redes_cuenta_conectar`) para que el token
-cubra también la subida. Gateado por `confirmar_accion` (§9 CLAUDE.md: nunca
+cubra también la subida. Gateado por `confirmar_accion` (nunca
 publicar sin confirmación explícita), igual que `enviar_correo`.
 """
 

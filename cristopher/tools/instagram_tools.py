@@ -17,7 +17,7 @@ temporal (redes_hosting_temporal.py, Cloud Storage — Content Publishing exige
 un video_url público que Meta pueda descargar, no admite bytes locales), crea
 el contenedor de media, espera a que Meta termine de procesarlo (polling) y lo
 publica. El objeto temporal se borra siempre al terminar, éxito o error.
-Gateado por confirmar_accion (§9 CLAUDE.md), igual que enviar_correo.
+Gateado por confirmar_accion, igual que enviar_correo.
 """
 
 from __future__ import annotations

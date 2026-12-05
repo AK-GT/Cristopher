@@ -388,7 +388,7 @@ MAX_STEPS = 40
 
 # Herramientas cuyo tool_call/observation NO se emite al pensamiento visible —
 # excepción explícita y acotada (no una regla general: el pensamiento SÍ se muestra
-# a propósito, ver decisión de producto en CLAUDE.md). seguro_enrolar abre la cámara
+# a propósito, decisión de producto). seguro_enrolar abre la cámara
 # y captura fotos en segundo plano; enseñar "seguro_enrolar(nombre=...)" y el
 # resultado técnico en el pensamiento no aporta nada al usuario, que ya ve el
 # resumen en la respuesta final — solo añade ruido de una operación de fondo.
@@ -396,7 +396,7 @@ MAX_STEPS = 40
 # `seguro_configurar_contrasena` por SEGURIDAD: la traza es literalmente
 # `nombre({'password': 'loquesea'})` y acaba en la consola del HUD, en el deque de
 # `bus._log` y en todos los navegadores conectados por SSE. Volcar una credencial en
-# un log está prohibido en §8 de CLAUDE.md.
+# un log está prohibido en las reglas de seguridad.
 _HERRAMIENTAS_SIN_TRAZA = {"seguro_enrolar", "seguro_configurar_contrasena"}
 
 

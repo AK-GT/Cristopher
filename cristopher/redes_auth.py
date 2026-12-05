@@ -1,7 +1,7 @@
 """Autenticación multi-cuenta para redes sociales (Fase 1: YouTube, Fase 2:
 Instagram, Fase 3: TikTok; y fase de publicación: scopes de escritura sobre
 esta misma infraestructura de tokens — deliberadamente NO llamada "Fase 4" para
-no colisionar con el uso ya existente de ese número en el repo, ver CLAUDE.md).
+no colisionar con el uso ya existente de ese número en el repo).
 
 Analogía deliberada con google_auth.py, pero MULTI-CUENTA: cada alias (canal/cuenta
 que el usuario elige, p. ej. "principal", "humor") tiene su propio token bajo
@@ -30,7 +30,7 @@ paquete Python de OAuth desktop equivalente a InstalledAppFlow, así que aquí s
 implementa a mano: navegador + servidor HTTP local de un solo uso para capturar el
 código de autorización, más las llamadas de intercambio de token vía `requests`.
 
-Errores explícitos y accionables (§1 CLAUDE.md: no fingir éxito).
+Errores explícitos y accionables (no fingir éxito).
 """
 
 from __future__ import annotations
@@ -82,7 +82,7 @@ _SERVICES: dict[str, object] = {}
 
 class RedesAuthError(RuntimeError):
     """Falta de credenciales, alias no conectado, o fallo de autenticación con la
-    plataforma. Mensaje siempre accionable (§1 CLAUDE.md: fallos explícitos)."""
+    plataforma. Mensaje siempre accionable (fallos explícitos)."""
 
 
 # --- Índice de cuentas (data/redes/cuentas.json) ------------------------------

@@ -1,6 +1,6 @@
 """Modo Control Total — CRISTOPHER operando ratón/teclado de forma autónoma.
 
-Ver CLAUDE.md ("Modo Control Total") para el contrato de seguridad y el porqué de
+Ver el README ("Sobre el Modo Control Total") para el contrato de seguridad y el porqué de
 cada pieza. Se construyó por fases: driver.py + killswitch.py (cimientos), bucle.py +
 guardarrailes.py (percepción→decisión→acción) y la integración con agent.py/TOOLS/HUD.
 

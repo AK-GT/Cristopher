@@ -550,7 +550,7 @@
   // de las correcciones al plan), así que basta este override en animate().
   let modoCode = false;
   const CODE_COL = 0xE24B4A;
-  // Modo redes (dashboard YouTube/Instagram/TikTok, ver CLAUDE.md): mismo
+  // Modo redes (dashboard YouTube/Instagram/TikTok): mismo
   // mecanismo que modoCode, color morado. Backend garantiza que modoCode y
   // modoRedes nunca están a true a la vez (exclusión mutua en hud/__main__.py),
   // así que el orden de precedencia de abajo es solo defensivo.
@@ -677,7 +677,7 @@
     _actualizarDatasetModo();
     window.__hudCodeSetModo && window.__hudCodeSetModo(modoCode);
   }
-  // Modo redes (ver CLAUDE.md): mismo mecanismo que setModo. redes.js
+  // Modo redes: mismo mecanismo que setModo. redes.js
   // escucha este mismo cambio para arrancar sus propios widgets si hace falta.
   function setModoRedes(activo) {
     modoRedes = !!activo;

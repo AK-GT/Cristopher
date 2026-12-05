@@ -2165,7 +2165,7 @@ TOOLS: list[dict[str, Any]] = [
         "parameters": {"type": "object", "properties": {}, "required": []},
         "fn": desactivar_modo_code,
     },
-    # --- Modo redes (dashboard YouTube/Instagram/TikTok, ver CLAUDE.md) --
+    # --- Modo redes (dashboard YouTube/Instagram/TikTok) --
     {
         "name": "activar_modo_redes",
         "description": (

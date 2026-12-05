@@ -2,7 +2,7 @@
 
 Mismo patrón que personalidad.py/briefing.py: un JSON en data/ (gitignored) que
 CRISTOPHER edita por sí mismo cuando el usuario se lo pide en conversación — nunca por
-keyword, por intención (§ Personalidad/CLAUDE.md). Sin config guardada, se usa
+keyword, por intención. Sin config guardada, se usa
 DEFECTO ("back_in_black"), el mismo nombre que ya resolvía escucha.py antes de existir
 este módulo.
 

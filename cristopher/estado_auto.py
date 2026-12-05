@@ -5,7 +5,7 @@ no hay tool para el modelo, a propósito — si CRISTOPHER pudiera encenderlo é
 (o un correo/web que le convenza de hacerlo), el gate dejaría de servir de nada.
 
 Cubre todo lo que pasa por `google_tools._confirm` EXCEPTO los guardarraíles del Modo
-Control Total, que llaman con `permitir_auto=False` (veto innegociable, ver CLAUDE.md).
+Control Total, que llaman con `permitir_auto=False` (veto innegociable).
 Flag en memoria que NO se persiste: un reinicio lo deja apagado, como concentración.
 """
 

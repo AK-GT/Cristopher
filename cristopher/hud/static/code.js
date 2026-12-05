@@ -3,7 +3,7 @@
    según el flag activo), sesiones (lista + sesión activa, reutilizando /sesiones*),
    tareas (solo lectura) y un motor de drag/resize propio y deliberadamente simple
    para los 4 widgets (un único layout autoguardado, sin distribuciones con nombre
-   como el modo normal). Ver CLAUDE.md (modo code). */
+   como el modo normal). */
 (function () {
   "use strict";
 

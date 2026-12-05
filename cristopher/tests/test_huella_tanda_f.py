@@ -2,7 +2,7 @@
 teléfono y minado de pivotes de GHunt) — funciones puras, sin red ni subprocesos,
 para poder correrlas sin instalar Maigret/GHunt/etc.
 
-No hay suite de tests automatizada en el resto del proyecto (ver CLAUDE.md); este
+No hay suite de tests automatizada en el resto del proyecto; este
 archivo es una excepción puntual porque el usuario pidió explícitamente pruebas
 para el disyuntor. Se ejecuta a mano:
 

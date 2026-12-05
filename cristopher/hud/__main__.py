@@ -677,7 +677,7 @@ def _gestos_thread():
         bus.log("error", f"gestos: el hilo no arrancó ({exc})")
 
 
-# --- Modo redes: dashboard de YouTube/Instagram/TikTok (ver CLAUDE.md) ----
+# --- Modo redes: dashboard de YouTube/Instagram/TikTok ----
 # Mismo mecanismo que Modo code (arriba), en espejo. Al activar, dispara un refresco
 # en un hilo aparte para no dejar la pantalla vacía mientras responde /modo_redes;
 # el hilo de sondeo (_redes_poll_loop) se encarga de mantenerlo fresco mientras el
@@ -1445,7 +1445,7 @@ _REDES_REFRESCO_SEGUNDOS = 5 * 60
 
 def _redes_poll_loop():
     """Sondeo en segundo plano del Modo redes: SOLO refresca mientras el modo está
-    activo (cuida cuota de las 3 APIs con 8 cuentas — ver CLAUDE.md),
+    activo (cuida cuota de las 3 APIs con 8 cuentas),
     cada `_REDES_REFRESCO_SEGUNDOS`. Duerme en tramos cortos para reaccionar rápido
     cuando el modo se activa/desactiva por chat o por botón."""
     from cristopher import estado_redes, redes_dashboard

@@ -40,7 +40,7 @@ _client: Optional[object] = None
 
 class HostingTemporalError(RuntimeError):
     """Falta configuración del hosting temporal, o falla la subida/firma/borrado.
-    Mensaje siempre accionable (§1 CLAUDE.md: fallos explícitos)."""
+    Mensaje siempre accionable (fallos explícitos)."""
 
 
 def _cliente_gcs():

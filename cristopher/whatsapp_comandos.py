@@ -9,7 +9,7 @@ Solo cuenta como orden un mensaje que el propio usuario se manda a sí mismo (ch
 "Note to self", resuelto vía `whatsapp_client.self_chat_id()`) que empiece por
 `WHATSAPP_COMANDO_PREFIJO`. El resto de ese chat sigue siendo notas sueltas: se
 ignora, nunca dispara nada. Esto es una excepción acotada y explícita a "WhatsApp
-nunca es un bot autónomo" (ver CLAUDE.md): el disparo sigue siendo una instrucción
+nunca es un bot autónomo": el disparo sigue siendo una instrucción
 literal del usuario, solo que llega por otro canal.
 """
 

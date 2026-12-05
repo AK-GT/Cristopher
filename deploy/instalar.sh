@@ -23,7 +23,7 @@ if ! node --version 2>/dev/null | grep -q '^v22\.'; then
 fi
 node --version
 
-echo "== uv + Python 3.11 (CLAUDE.md: 3.11 obligatorio; Ubuntu 24.04 trae 3.12)"
+echo "== uv + Python 3.11 (3.11 obligatorio; Ubuntu 24.04 trae 3.12)"
 como 'command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh'
 como "cd $DIR && ~/.local/bin/uv venv -p 3.11 --allow-existing .venv"
 como "cd $DIR && ~/.local/bin/uv pip install -p .venv/bin/python -r requirements-servidor.txt"

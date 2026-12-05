@@ -1,5 +1,5 @@
 """Guardarraíles del Modo Control Total — veto EN CÓDIGO antes de ejecutar cualquier
-primitiva del driver, no una instrucción más de prompt (ver CLAUDE.md).
+primitiva del driver, no una instrucción más de prompt.
 `bucle.py` llama a `evaluar()` antes de CADA primitiva, sin
 excepción — el modelo no puede "decidir" saltárselo.
 

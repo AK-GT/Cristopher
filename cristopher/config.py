@@ -194,7 +194,7 @@ TIKTOK_REFRESH_MARGIN_SEGUNDOS = 30 * 60
 
 # --- Redes sociales, fase de publicación (subida): YouTube/Instagram/TikTok --
 # (deliberadamente NO "Fase 4" — ese número ya lo usan Google Calendar/Gmail y
-# Modo Control Total en este repo, ver CLAUDE.md)
+# Modo Control Total en este repo)
 #
 # Instagram Content Publishing exige un video_url público que Meta descargue;
 # YouTube (resumable upload) y TikTok (FILE_UPLOAD de bytes) no lo necesitan.
