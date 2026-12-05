@@ -489,7 +489,6 @@ lo que queda versionado es esto:
 
 | Documento | De qué va |
 | --- | --- |
-| `CLAUDE.md` | Las reglas de trabajo, las decisiones de arquitectura y el *porqué* de cada pieza. **Manda sobre todo lo demás.** |
 | `docs/cristopher_mega_prompt.md` | El prompt de identidad de referencia (el de runtime va embebido en `agent.py`). |
 | `docs/HERRAMIENTA_BUSQUEDA.md` | El diseño del motor de huella digital: qué fuente cubre cada pivote y los umbrales de puntuación que el código cita por sección. |
 
