@@ -430,7 +430,7 @@ whatsapp/                # servicio Node.js (Baileys): server.js, wa.js, store.j
 scripts/                 # calibrar/enrolar el Modo Seguro y banco de pruebas de gestos
 deploy/                  # modo servidor en Linux (systemd + instalador + backup)
 docs/                    # diseño de referencia que cita el código
-pulsera/, gafas/         # hardware: CAD (OpenSCAD/STL) del brazalete y las gafas CRIS
+gafas/                   # hardware: CAD (STL) de la carcasa de las gafas CRIS
 data/                    # runtime, gitignored: SQLite, tokens, sesiones, media, logs
 workspace/               # runtime, gitignored: clones y carpetas de sub-agentes
 ```

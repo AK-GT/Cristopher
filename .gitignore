@@ -30,10 +30,6 @@ Thumbs.db
 # QR de vinculación de WhatsApp (lo regenera setup_qr.js)
 whatsapp/qr.png
 
-# Vídeos de redes (pesados, no son código)
-videos/
-
 # Planes de trabajo personales (viven solo en local)
 docs/planes/
 docs/modelos_gratis.md
-pulsera/PLAN_*.md
