@@ -2,7 +2,7 @@
 
 Por vuelta: captura la pantalla (y la ventana activa, para el título), le pide a
 Gemini UNA acción concreta del driver (`vision.decidir_accion`, function-calling
-forzado — nunca texto libre), la pasa por `guardarraíles.evaluar` (veto EN CÓDIGO,
+forzado — nunca texto libre), la pasa por `guardarrailes.evaluar` (veto EN CÓDIGO,
 nunca saltable) y, si procede, la ejecuta vía `control_total.driver`. Repite hasta
 terminar, agotar el límite de pasos/tiempo (Fase 1: `CONTROL_TOTAL_SESION_MAX_PASOS`/
 `CONTROL_TOTAL_SESION_TIMEOUT`), o que salte el kill-switch.
@@ -34,12 +34,12 @@ from cristopher.config import (
     CONTROL_TOTAL_SESION_MAX_PASOS,
     CONTROL_TOTAL_SESION_TIMEOUT,
 )
-from cristopher.control_total import driver, guardarraíles, killswitch, log
+from cristopher.control_total import driver, guardarrailes, killswitch, log
 from cristopher.tools.pantalla_tools import _png_de_region, _rect_ventana_activa
 
 ESTADOS_FINALES = ("terminado", "error")
 
-# Enum de riesgo que el modelo debe autoinformar en CADA acción — ver guardarraíles.py.
+# Enum de riesgo que el modelo debe autoinformar en CADA acción — ver guardarrailes.py.
 _RIESGOS = ["ninguno", "password", "pago", "borrado_permanente", "captcha"]
 
 
@@ -353,7 +353,7 @@ def _vuelta(bucle: Bucle) -> None:
         f"{fc.name}({args}) riesgo={riesgo_declarado}" + (f" — razón: {razon}" if razon else ""),
     )
 
-    veredicto, accion_final, args_finales = guardarraíles.evaluar(
+    veredicto, accion_final, args_finales = guardarrailes.evaluar(
         fc.name, args, riesgo_declarado, titulo,
     )
     with bucle.lock:

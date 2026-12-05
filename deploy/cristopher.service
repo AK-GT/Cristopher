@@ -1,4 +1,4 @@
-# CRISTOPHER en modo servidor (docs/planes/nube.md, fase B). Lo instala deploy/instalar.sh.
+# CRISTOPHER en modo servidor (plan "Cristopher en la nube", fase B). Lo instala deploy/instalar.sh.
 # Logs: journalctl -u cristopher -f
 [Unit]
 Description=CRISTOPHER (modo servidor)

@@ -9,7 +9,7 @@ el kill-switch (`killswitch.disparado()`) ANTES de ejecutar, no solo al principi
 un bucle exterior — es el hombre muerto real. Si está disparado, la primitiva no hace
 nada y lanza ControlDetenido.
 
-CAPTCHA y credenciales NO se resuelven aquí (eso vive en guardarraíles.py, Fase 2):
+CAPTCHA y credenciales NO se resuelven aquí (eso vive en guardarrailes.py, Fase 2):
 `escribir`/`pulsar_tecla` son primitivas genéricas, el veto por contenido es de una
 capa posterior.
 

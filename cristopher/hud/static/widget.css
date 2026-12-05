@@ -79,7 +79,7 @@ body[data-estado="escuchando"] .w-core{ background:var(--cyan-glow); box-shadow:
 .w-log::-webkit-scrollbar-thumb{ background:var(--line); border-radius:3px; }
 
 /* Modal de confirmación (Fase 4) — bloquea el resto del widget mientras hay una
-   pausa de guardarraíles.py pendiente. */
+   pausa de guardarrailes.py pendiente. */
 .w-confirm-overlay[hidden]{ display:none; }
 .w-confirm-overlay{
   position:absolute; inset:0; z-index:10;

@@ -50,7 +50,7 @@
     if (s.log) s.log.forEach(addLog);
   }
 
-  // ---------- Modal de confirmación (Fase 4, guardarraíles.py) ----------
+  // ---------- Modal de confirmación (Fase 4, guardarrailes.py) ----------
   const confirmOverlay = $("w-confirm-overlay");
   const confirmBody = $("w-confirm-body");
   function showConfirm(d) {

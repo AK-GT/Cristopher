@@ -1,7 +1,7 @@
 # Gafas CRIS v1 — carcasa
 
 Módulo de cámara para la patilla derecha. Especificación completa en el doc
-"Gafas CRIS — Especificación completa"; diseño y fases en `docs/planes/gafas.md`.
+"Gafas CRIS — Especificación completa"; diseño y fases en el plan de las gafas (local, no versionado).
 
 ## Archivos
 - `gafas_cris_v1.py` — modelo paramétrico (manifold3d + trimesh). Cambia los parámetros

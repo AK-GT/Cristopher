@@ -1,4 +1,4 @@
-# CRISTOPHER en modo servidor (CRISTOPHER_MODO=servidor, docs/planes/nube.md fase A).
+# CRISTOPHER en modo servidor (CRISTOPHER_MODO=servidor, plan "Cristopher en la nube" fase A).
 # Subconjunto de requirements.txt SIN lo de escritorio: pycaw/comtypes (volumen de
 # Windows), pywebview (widget), python-vlc + yt-dlp (música), pynput (kill-switch),
 # opencv/mediapipe/onnxruntime (Modo Seguro), mss/pyperclip (pantalla/portapapeles) y

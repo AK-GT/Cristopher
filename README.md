@@ -12,6 +12,8 @@ hasta terminar, y contándote lo que va pensando por el camino.
 El cerebro es la **API gratuita de Gemini** (Google). El resto (memoria, voz, navegador,
 control del PC) corre local.
 
+![El HUD de CRISTOPHER: núcleo 3D en el centro, sistema a la izquierda, tareas, alertas y notas a la derecha, consola abajo](docs/img/hud.png)
+
 > **Estado:** en vivo y en uso diario. Las 8 fases originales + la puesta en vivo están
 > cerradas; encima se han construido varias extensiones (modo diario, concentración,
 > agentes, memoria episódica, huella digital, redes sociales, control total, calendario,
@@ -230,7 +232,7 @@ pestaña del HUD.
 
 ## Qué sabe hacer
 
-Sus capacidades **son** su registro de herramientas (~147). Resumen por áreas:
+Sus capacidades **son** su registro de herramientas (182). Resumen por áreas:
 
 **Conversación y memoria**
 - Memoria de hechos entre sesiones (SQLite + embeddings, búsqueda por similitud).
@@ -467,6 +469,13 @@ Reglas innegociables del proyecto:
 Dos excepciones documentadas a la regla 2, decididas a conciencia: `whatsapp_send` (ahí el
 "OK" es tu propia frase en la conversación) y los avisos remotos urgentes por correo (los
 genera el sistema, no tú).
+
+### Cómo avisar de un fallo de seguridad
+
+Si encuentras una vulnerabilidad (una forma de saltarse una confirmación, de colar
+instrucciones desde una web o un correo, de leer `data/` desde fuera, etc.), **no abras un
+issue público**: repórtala en privado desde la pestaña *Security* del repo
+(*Report a vulnerability*). Incluye cómo reproducirla y qué versión (commit) usabas.
 
 ---
 
