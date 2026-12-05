@@ -1,497 +1,641 @@
 # CRISTOPHER
 
-Un asistente personal tipo Jarvis que corre **en tu propio PC** (Windows) y se maneja
-hablando o escribiendo, en español.
+Asistente personal con agente autónomo para Windows, controlado por voz o texto en español.
 
-No es un chatbot: es un **agente**. Le dices un objetivo en lenguaje normal y él decide
-por su cuenta qué herramientas usar para conseguirlo — buscar en la web, abrir un
-navegador de verdad, leer tu calendario, redactar un correo, poner música, mandar un
-WhatsApp, lanzar sesiones de Claude Code sobre tus proyectos… — encadenando varios pasos
-hasta terminar, y contándote lo que va pensando por el camino.
+CRISTOPHER no es un chatbot: recibe un objetivo en lenguaje natural y decide qué
+herramientas usar para cumplirlo (buscar en la web, manejar un navegador, consultar el
+calendario, redactar un correo, reproducir música, enviar un WhatsApp, lanzar sesiones de
+Claude Code…), encadenando los pasos necesarios y mostrando su razonamiento por el camino.
 
-El cerebro es la **API gratuita de Gemini** (Google). El resto (memoria, voz, navegador,
-control del PC) corre local.
+El razonamiento lo pone la API de **Google Gemini** (vale el plan gratuito). Memoria, voz,
+navegador y control del equipo se ejecutan en local.
 
-![El HUD de CRISTOPHER: núcleo 3D en el centro, sistema a la izquierda, tareas, alertas y notas a la derecha, consola abajo](docs/img/hud.png)
-
-> **Estado:** en vivo y en uso diario. Las 8 fases originales + la puesta en vivo están
-> cerradas; encima se han construido varias extensiones (modo diario, concentración,
-> agentes, memoria episódica, huella digital, redes sociales, control total, calendario,
-> Torre de Control, gestos con la mano, Modo Seguro y HUD en proyector). No hay
-> suite de tests automatizada: la verificación es manual, arrancando y probando.
+![HUD de CRISTOPHER: núcleo 3D en el centro, métricas del sistema a la izquierda, tareas, alertas y notas a la derecha, consola abajo](docs/img/hud.png)
 
 ---
 
 ## Índice
 
-1. [Cómo funciona (en cristiano)](#cómo-funciona-en-cristiano)
-2. [Requisitos](#requisitos)
-3. [Instalación](#instalación)
-4. [Configuración: qué desbloquea cada clave](#configuración-qué-desbloquea-cada-clave)
-5. [Cómo se arranca](#cómo-se-arranca)
-6. [Qué sabe hacer](#qué-sabe-hacer)
-7. [Los "modos"](#los-modos)
-8. [El HUD](#el-hud)
-9. [Control remoto desde el móvil (WhatsApp)](#control-remoto-desde-el-móvil-whatsapp)
-10. [Estructura del repo](#estructura-del-repo)
-11. [Seguridad](#seguridad)
-12. [Problemas típicos](#problemas-típicos)
-13. [Documentos de diseño](#documentos-de-diseño)
+1. [Características](#características)
+2. [Arquitectura](#arquitectura)
+3. [Requisitos](#requisitos)
+4. [Instalación paso a paso](#instalación-paso-a-paso)
+5. [Integraciones opcionales](#integraciones-opcionales)
+6. [Variables de entorno](#variables-de-entorno)
+7. [Uso](#uso)
+8. [Modos](#modos)
+9. [El HUD](#el-hud)
+10. [Control remoto por WhatsApp](#control-remoto-por-whatsapp)
+11. [Estructura del repositorio](#estructura-del-repositorio)
+12. [Seguridad](#seguridad)
+13. [Solución de problemas](#solución-de-problemas)
+14. [Hoja de ruta](#hoja-de-ruta)
 
 ---
 
-## Cómo funciona (en cristiano)
+## Características
 
-Cada vez que le dices algo, CRISTOPHER da vueltas a este bucle (se llama **ReAct**:
-*razonar + actuar*) hasta que la tarea está hecha:
+**Conversación y memoria**
+- Memoria de hechos persistente entre sesiones (SQLite + embeddings, búsqueda por similitud).
+- Memoria episódica: línea de tiempo de lo ocurrido y cuándo.
+- Notas rápidas y lista de tareas (pendiente / en proceso / hecho).
+- Personalidad adaptable: ajusta tono y gustos cuando detecta una preferencia clara del usuario.
+
+**Información**
+- Búsqueda web con síntesis y fuentes (Tavily, con DuckDuckGo como respaldo).
+- Navegador real (Playwright): abrir páginas, leer el HTML, hacer clic, desplazarse y
+  analizar capturas con visión cuando el texto no basta.
+- Briefing diario: agenda, correos, recordatorios y noticias sobre los temas de interés.
+- Google Calendar y Gmail: consultar y crear eventos, leer, buscar y responder correos.
+  El envío siempre requiere confirmación.
+
+**Equipo**
+- Abrir y cerrar aplicaciones, gestionar ventanas, volumen, bloquear / apagar / reiniciar /
+  suspender, leer el portapapeles.
+- Capturas de pantalla interpretadas con visión.
+- Buscar archivos, resumir documentos y organizar carpetas.
+- Ejecutar comandos de shell (cada comando queda visible en la traza).
+
+**Tiempo**
+- Recordatorios: avisos de texto en el momento indicado.
+- Tareas programadas: instrucciones reales que el agente ejecuta con todas sus
+  herramientas cuando llega la hora, solas, en cadena o al terminar una sesión de Claude Code.
+
+**Voz y música**
+- Reconocimiento con faster-whisper; síntesis con Piper (local) o ElevenLabs (nube), con
+  cambio de voz en caliente.
+- Motor de música propio: biblioteca local, `yt-dlp` como respaldo web y reproducción con
+  VLC. Cola, favoritos y listas.
+
+**Programación**
+- Sub-agentes de un turno para tareas de código aisladas en su propia carpeta.
+- Sesiones persistentes de Claude Code sobre proyectos reales, en paralelo, con soporte de
+  `git worktree`, diff y detección de conflictos. Cuando una sesión pregunta algo,
+  CRISTOPHER propone una respuesta y pide confirmación antes de enviarla.
+
+**Redes sociales**
+- Métricas y contenido de YouTube, Instagram y TikTok (varias cuentas por plataforma), con
+  panel propio en el HUD e historial de tendencias.
+- Publicación de vídeos en YouTube, Reels en Instagram y vídeos en TikTok, siempre con confirmación.
+
+**WhatsApp** (opcional)
+- Leer y enviar mensajes bajo petición explícita del usuario. Aviso de mensajes nuevos.
+  Nunca actúa como bot autónomo.
+
+**Huella digital (OSINT)**
+- Análisis de la exposición pública de una identidad a partir de un usuario, email,
+  teléfono, dominio o fotografía, cruzando fuentes independientes y puntuando la fiabilidad
+  de cada hallazgo. Incluye vigilancia, auditoría y plantillas de solicitud de borrado RGPD.
+  Pensado para auditar la huella propia.
+
+---
+
+## Arquitectura
+
+En cada turno, CRISTOPHER ejecuta un bucle **ReAct** (razonar + actuar) hasta completar la tarea:
 
 ```
-   tú dices algo
+   petición del usuario
         │
         ▼
-  ┌───────────────────────────────────────────────┐
-  │ 1. Recuerda        busca en su memoria lo que  │
-  │                    sepa relevante sobre ti     │
-  │ 2. Piensa          Gemini decide: ¿contesto ya │
-  │                    o necesito una herramienta? │
-  │ 3. Actúa           ejecuta la herramienta      │
-  │                    (buscar, navegar, leer…)    │
-  │ 4. Observa         mete el resultado de vuelta │
-  │                    y vuelve al paso 2          │
-  └───────────────────────────────────────────────┘
+  ┌──────────────────────────────────────────────┐
+  │ 1. Recordar   recupera de la memoria lo       │
+  │               relevante                       │
+  │ 2. Razonar    Gemini decide si responde o     │
+  │               necesita una herramienta        │
+  │ 3. Actuar     ejecuta la herramienta          │
+  │ 4. Observar   incorpora el resultado y        │
+  │               vuelve al paso 2                │
+  └──────────────────────────────────────────────┘
         │  (cuando ya no necesita herramientas)
         ▼
-   pensamiento visible  ===RESPUESTA===  respuesta final
+   razonamiento visible  ===RESPUESTA===  respuesta final
 ```
 
-Tres ideas que explican casi todo el proyecto:
+Principios de diseño:
 
-- **Una sola fuente de verdad para sus capacidades.** Todas las herramientas viven en un
-  registro único (`cristopher/tools/__init__.py`, 182 herramientas). De esa lista salen a
-  la vez lo que Gemini "ve" que puede llamar, el despachador que las ejecuta y la
-  enumeración que aparece en su prompt. Por eso, si le preguntas qué sabe hacer, no puede
-  inventárselo.
-- **Elige por intención, nunca por palabras clave.** No hay ningún `if "música" in texto`.
-  Es el modelo el que decide, a partir de lo que quieres decir.
-- **El pensamiento se enseña.** Verás su razonamiento antes de la respuesta (separados por
-  el marcador `===RESPUESTA===`). En modo voz solo se habla la respuesta final.
-
-Y una decisión de diseño que conviene conocer: **el modelo se fija con versión explícita**
-(`gemini-3.1-flash-lite`), nunca un alias `-latest`, porque Google los mueve sin avisar y
-ya cambió el cerebro por debajo a peor. Si el modelo principal agota su cuota (error 429),
-cae solo a un modelo de respaldo con su propio cubo de cuota.
+- **Registro único de herramientas.** Todas las herramientas se declaran en
+  `cristopher/tools/__init__.py`. De esa lista salen las declaraciones de *function calling*
+  que recibe Gemini, el despachador que las ejecuta y la enumeración del system prompt, de
+  modo que el agente no puede atribuirse capacidades que no tiene.
+- **Selección por intención.** El modelo elige la herramienta según lo que se pide; no hay
+  reglas por palabras clave.
+- **Razonamiento visible.** El pensamiento se muestra antes de la respuesta, separado por
+  `===RESPUESTA===`. En modo voz solo se pronuncia la respuesta final.
+- **Modelos con versión fija.** Se usa `gemini-3.1-flash-lite` en lugar de alias `-latest`,
+  que Google puede redirigir a otro modelo sin aviso. Si el modelo principal agota su cuota
+  (429), el agente pasa a un modelo de respaldo con cuota independiente.
 
 ---
 
 ## Requisitos
 
-| Qué | ¿Obligatorio? | Para qué |
+| Componente | Obligatorio | Uso |
 | --- | --- | --- |
-| **Windows** | Sí | El control del PC, las capturas y los atajos globales son específicos de Windows. |
-| **Python 3.11** | Sí | El proyecto se instala con `py -3.11`. |
-| **API key de Gemini** | Sí | El cerebro. Gratis en https://aistudio.google.com/apikey |
-| **VLC de 64 bits** | Solo para música | Motor de reproducción (o VLC portable en `data/vlc`). |
-| **Node.js LTS** | Solo para WhatsApp | El servicio de WhatsApp es un proceso Node aparte. |
-| **Chrome** | Recomendado | El HUD se abre en el navegador; Playwright instala su propio Chromium. |
+| Windows 10/11 | Sí | Control del equipo, capturas y atajos globales son específicos de Windows. |
+| Python 3.11 | Sí | Otras versiones no están soportadas. |
+| Git | Sí | Clonar el repositorio y las funciones de `git worktree`. |
+| API key de Gemini | Sí | Gratuita en [Google AI Studio](https://aistudio.google.com/apikey). |
+| Google Chrome | Recomendado | El HUD se abre en el navegador. |
+| VLC de 64 bits | Para música | Motor de reproducción (o VLC portable en `data/vlc`). |
+| Node.js LTS | Para WhatsApp | El servicio de WhatsApp es un proceso Node independiente. |
+| Claude Code CLI | Para sesiones de código | El comando `claude` debe estar en el `PATH`. |
+| Micrófono / webcam | Para voz / gestos y Modo Seguro | — |
 
 ---
 
-## Instalación
+## Instalación paso a paso
+
+Todos los comandos se ejecutan en PowerShell desde la carpeta del proyecto.
+
+### 1. Clonar el repositorio
 
 ```powershell
-# 1. Entorno virtual con Python 3.11 (obligatorio, no vale otra versión)
+git clone <url-del-repositorio> Cristopher
+cd Cristopher
+```
+
+### 2. Crear el entorno virtual
+
+```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1          # PowerShell
-# (Git Bash:  source .venv/Scripts/activate)
+.\.venv\Scripts\Activate.ps1
+```
 
-# 2. Dependencias
+Si PowerShell bloquea el script de activación, ejecuta antes
+`Set-ExecutionPolicy -Scope Process Bypass`.
+
+### 3. Instalar dependencias
+
+```powershell
 pip install -r requirements.txt
-playwright install chromium           # navegador para las herramientas web
+playwright install chromium
+```
 
-# 3. La clave (el archivo .env NUNCA se sube al repo)
-copy .env.example .env                # edita .env y pega tu GEMINI_API_KEY
+`playwright install chromium` es un paso independiente: sin él, todas las herramientas de
+navegador fallan aunque el paquete esté instalado.
 
-# 4. Arrancar
+### 4. Obtener la API key de Gemini
+
+1. Entra en [Google AI Studio](https://aistudio.google.com/apikey) con una cuenta de Google.
+2. Pulsa **Create API key** y copia la clave.
+
+### 5. Configurar el archivo `.env`
+
+```powershell
+copy .env.example .env
+```
+
+Abre `.env` y pega la clave:
+
+```env
+GEMINI_API_KEY=tu_clave_aqui
+```
+
+El resto de variables son opcionales (ver [Variables de entorno](#variables-de-entorno)).
+`.env` está en `.gitignore`: no lo subas nunca al repositorio.
+
+### 6. Descargar la voz local (Piper)
+
+La voz por defecto no viene incluida. Descárgala una vez:
+
+```powershell
+python -m piper.download_voices es_ES-davefx-medium --download-dir data/voice/piper
+```
+
+El modelo de reconocimiento de voz (faster-whisper `small`) se descarga solo la primera
+vez que se usa.
+
+### 7. Instalar VLC (para música)
+
+Instala VLC de **64 bits** desde [videolan.org](https://www.videolan.org/) o con:
+
+```powershell
+winget install VideoLAN.VLC
+```
+
+### 8. Primer arranque
+
+```powershell
 python -m cristopher
 ```
 
-Eso ya te deja un CRISTOPHER funcional: conversación, memoria, búsqueda, navegador,
-archivos, control del PC, notas, tareas y HUD. Todo lo demás es opcional y se activa
-añadiendo credenciales.
+Se abre el HUD en `http://localhost:8765`. Con esto ya funcionan la conversación, la
+memoria, la búsqueda web, el navegador, los archivos, el control del equipo, las notas,
+las tareas y la voz.
 
-### Extras opcionales
+Para depurar sin HUD, usa el REPL de texto, que muestra cada paso del bucle:
+
+```powershell
+python -m cristopher.main
+```
+
+### 9. Integraciones opcionales
+
+Calendario, Gmail, WhatsApp, redes sociales, ElevenLabs, Tavily y el resto se activan
+añadiendo sus credenciales. Cada una se explica en la sección siguiente.
+
+---
+
+## Integraciones opcionales
 
 <details>
 <summary><b>Google Calendar y Gmail</b></summary>
 
-No es una clave en `.env`, es un archivo. En Google Cloud crea unas credenciales OAuth de
-tipo **"App de escritorio"**, descarga el JSON y guárdalo como
-`data/google/credentials.json`. La primera vez que uses una herramienta de Google se abre
-el navegador para dar el consentimiento; el token queda en `data/google/token.json`.
+Se usa OAuth de aplicación de escritorio, no una clave en `.env`.
+
+1. Crea un proyecto en [Google Cloud Console](https://console.cloud.google.com/).
+2. En **APIs y servicios → Biblioteca**, habilita *Google Calendar API* y *Gmail API*.
+3. Configura la **pantalla de consentimiento OAuth** (tipo *Externo*) y añade tu cuenta
+   como **usuario de prueba**.
+4. En **Credenciales → Crear credenciales → ID de cliente de OAuth**, elige
+   **Aplicación de escritorio** y descarga el JSON.
+5. Guárdalo como `data/google/credentials.json`.
+
+La primera vez que el agente use una herramienta de Google se abrirá el navegador para dar
+el consentimiento. El token se guarda en `data/google/token.json` y se renueva solo.
+</details>
+
+<details>
+<summary><b>Búsqueda con Tavily</b></summary>
+
+Crea una clave gratuita en [tavily.com](https://tavily.com) y añádela a `.env`:
+
+```env
+TAVILY_API_KEY=...
+```
+
+Sin ella, la búsqueda usa DuckDuckGo automáticamente.
+</details>
+
+<details>
+<summary><b>Voces de ElevenLabs</b></summary>
+
+Crea una clave en [elevenlabs.io](https://elevenlabs.io) y añádela a `.env`:
+
+```env
+ELEVENLABS_API_KEY=...
+```
+
+Después pide a CRISTOPHER que liste o cambie de voz. Sin clave, sigue hablando con Piper.
 </details>
 
 <details>
 <summary><b>WhatsApp</b> (requiere Node.js)</summary>
 
-Usa **Baileys**, una librería *no oficial* que reimplementa WhatsApp Web: conlleva riesgo
-de que Meta limite o banee el número. Riesgo asumido a conciencia.
+La integración usa **Baileys**, una librería no oficial que reimplementa WhatsApp Web.
+Existe riesgo de que Meta limite o bloquee el número; úsala bajo tu responsabilidad.
 
 ```powershell
 cd whatsapp
 npm install
-node setup_qr.js     # escanea el QR desde WhatsApp > Dispositivos vinculados
+node setup_qr.js
 ```
 
-La sesión queda en `data/whatsapp/session/` y sobrevive a reinicios. A partir de ahí,
-`python -m cristopher` arranca el servicio Node solo, en segundo plano, la primera vez que
-hace falta. No vuelve a pedir QR.
+Escanea el QR desde **WhatsApp → Dispositivos vinculados**. Si la terminal no muestra bien
+el QR, se guarda también como `qr.png`. La sesión queda en `data/whatsapp/session/` y
+persiste entre reinicios; a partir de ahí, `python -m cristopher` lanza el servicio Node en
+segundo plano cuando hace falta.
 </details>
 
 <details>
-<summary><b>Redes sociales</b> (YouTube / Instagram / TikTok)</summary>
+<summary><b>YouTube</b></summary>
 
-Multi-cuenta: cada cuenta se conecta con un alias propio (`redes_cuenta_conectar`) y su
-propio token bajo `data/redes/`.
+Reutiliza el mismo `data/google/credentials.json` de Calendar/Gmail.
 
-- **YouTube:** reutiliza el mismo `data/google/credentials.json`. Solo hay que activar
-  *YouTube Data API v3* y *YouTube Analytics API* en ese proyecto de Google Cloud.
-- **Instagram:** app en developers.facebook.com con "Business login for Instagram" →
-  `META_APP_ID` y `META_APP_SECRET` en `.env`.
-- **TikTok:** app en developers.tiktok.com con "Login Kit" → `TIKTOK_CLIENT_KEY` y
-  `TIKTOK_CLIENT_SECRET`. Para uso personal basta el modo Sandbox.
-- **Publicar Reels en Instagram** exige además una URL pública temporal del vídeo: se
-  resuelve con un bucket de Google Cloud Storage (`GCS_BUCKET_TEMPORAL` +
-  `data/google/gcs-service-account.json`).
+1. En ese proyecto de Google Cloud, habilita *YouTube Data API v3* y *YouTube Analytics API*.
+2. Pide a CRISTOPHER que conecte la cuenta (p. ej. *"conecta mi canal de YouTube como
+   personal"*). Se abrirá el navegador para dar el consentimiento.
+
+Cada canal se conecta con un alias propio y su token en `data/redes/youtube/<alias>/`.
 </details>
 
 <details>
-<summary><b>Voces en la nube (ElevenLabs) y búsqueda Tavily</b></summary>
+<summary><b>Instagram</b></summary>
 
-- `ELEVENLABS_API_KEY`: voces mucho más naturales. Sin ella, CRISTOPHER habla igual con
-  **Piper** (voz local, gratis, sin internet).
-- `TAVILY_API_KEY`: búsqueda web rápida y con síntesis. Sin ella cae automáticamente a
-  DuckDuckGo.
+1. Crea una app en [developers.facebook.com](https://developers.facebook.com/apps) y añade
+   el producto **Instagram → Business login for Instagram** (no requiere página de Facebook).
+2. Registra como URI de redirección `https://localhost:8787/callback`.
+3. Añade a `.env`:
+
+   ```env
+   META_APP_ID=...
+   META_APP_SECRET=...
+   ```
+
+4. Pide a CRISTOPHER que conecte la cuenta de Instagram.
+
+Para **publicar Reels**, Instagram necesita una URL pública temporal del vídeo, que se sirve
+desde Google Cloud Storage:
+
+1. En el mismo proyecto de Google Cloud, habilita *Cloud Storage API* y crea un bucket.
+2. Crea una cuenta de servicio con el rol *Storage Object Admin* solo sobre ese bucket y
+   guarda su clave JSON como `data/google/gcs-service-account.json`.
+3. Añade a `.env` `GCS_BUCKET_TEMPORAL=<nombre-del-bucket>`.
+</details>
+
+<details>
+<summary><b>TikTok</b></summary>
+
+1. Crea una app en [developers.tiktok.com](https://developers.tiktok.com/) con el producto
+   **Login Kit** (scopes `user.info.basic`, `user.info.stats`, `video.list`,
+   `video.publish`). Para uso personal basta el modo *Sandbox* con tu cuenta como
+   *Target User*.
+2. Registra como URI de redirección `http://localhost:8788/callback`.
+3. Añade a `.env`:
+
+   ```env
+   TIKTOK_CLIENT_KEY=...
+   TIKTOK_CLIENT_SECRET=...
+   ```
+
+Mientras la app no esté auditada por TikTok, las publicaciones solo pueden ser privadas
+(`SELF_ONLY`).
 </details>
 
 <details>
 <summary><b>Huella digital (OSINT)</b></summary>
 
-La mayoría de motores (Maigret, Socialscan, Sherlock, user-scanner, ignorant…) se instalan
-con `requirements.txt`. **GHunt** (perfiles de Gmail) se deja fuera a propósito: entra en
-conflicto de versiones con el SDK de Gemini. Si lo quieres, instálalo aislado
-(`pipx install ghunt`) para que quede en el PATH sin tocar el entorno del proyecto.
+Los motores principales (Maigret, Socialscan, Sherlock, user-scanner, ignorant…) se instalan
+con `requirements.txt`.
+
+**GHunt** (perfiles de Google) es opcional y debe instalarse aparte, porque sus
+dependencias son incompatibles con el SDK de Gemini:
+
+```powershell
+pipx install ghunt
+ghunt login
+```
+
+Opcionalmente, `FACECHECK_API_TOKEN` habilita FaceCheck.ID como motor adicional de búsqueda
+por imagen (servicio de pago; ver `.env.example`).
+</details>
+
+<details>
+<summary><b>Modo Seguro</b> (webcam)</summary>
+
+Antes de activar el modo hay que registrar tu cara y calibrar los umbrales. **Sin calibrar,
+el sistema no reconoce a nadie y bloquearía también al propietario.**
+
+```powershell
+python -m scripts.enrolar_guiado <tu-nombre>
+python -m scripts.calibrar_seguro
+```
+
+Los modelos de visión (MediaPipe y AuraFace) y el conjunto de calibración (LFW) se
+descargan solos la primera vez en `data/`.
+</details>
+
+<details>
+<summary><b>Arranque con dos palmadas</b></summary>
+
+Coloca el MP3 que quieras que suene al arrancar en `data/musica/` (o pide a CRISTOPHER que
+cambie la canción de arranque) y lanza la escucha ambiental:
+
+```powershell
+python -m cristopher.calibracion          # medir el ruido de la sala
+python -m cristopher.escucha --instalar   # arrancar con la sesión de Windows
+```
+
+Los umbrales se ajustan con las variables `CRISTOPHER_PALMADA_*`.
 </details>
 
 ---
 
-## Configuración: qué desbloquea cada clave
+## Variables de entorno
 
-Todo vive en `.env` (ignorado por git; el repo solo lleva `.env.example`).
+Se definen en `.env` (plantilla completa y comentada en `.env.example`).
 
-| Variable | ¿Necesaria? | Qué pasa si falta |
+| Variable | Obligatoria | Por defecto / si falta |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | **Sí** | No arranca. |
-| `CRISTOPHER_MODEL` | No | Usa `gemini-3.1-flash-lite`. |
-| `CRISTOPHER_FALLBACK_MODEL` | No | Usa `gemini-3.1-flash-lite-preview` al agotar cuota. |
-| `TAVILY_API_KEY` | No | Busca con DuckDuckGo. |
-| `ELEVENLABS_API_KEY` | No | Habla con Piper (local). |
-| `META_APP_ID` / `META_APP_SECRET` | No | Sin Instagram. |
-| `TIKTOK_CLIENT_KEY` / `_SECRET` | No | Sin TikTok. |
-| `GCS_BUCKET_TEMPORAL` | No | Puede leer Instagram pero no publicar Reels. |
-| `CRISTOPHER_HUD_PORT` | No | HUD en el puerto `8765`. |
-| `CRISTOPHER_PALMADA_*` | No | Umbrales de la escucha por palmadas (ver `--calibrar`). |
-| `CRISTOPHER_CONTROL_TOTAL_HOTKEY` | No | Kill-switch en `Ctrl+F3`. |
+| `GEMINI_API_KEY` | **Sí** | El agente no arranca. |
+| `CRISTOPHER_MODEL` | No | `gemini-3.1-flash-lite` |
+| `CRISTOPHER_FALLBACK_MODEL` | No | `gemini-3.1-flash-lite-preview` (vacío = sin respaldo) |
+| `TAVILY_API_KEY` | No | Búsqueda con DuckDuckGo |
+| `ELEVENLABS_API_KEY` | No | Solo voz local (Piper) |
+| `ELEVENLABS_MODEL` | No | `eleven_flash_v2_5` |
+| `META_APP_ID` / `META_APP_SECRET` | No | Sin Instagram |
+| `TIKTOK_CLIENT_KEY` / `TIKTOK_CLIENT_SECRET` | No | Sin TikTok |
+| `GCS_BUCKET_TEMPORAL` | No | Instagram en solo lectura (sin publicar Reels) |
+| `FACECHECK_API_TOKEN` | No | Sin FaceCheck.ID en la búsqueda por imagen |
+| `CRISTOPHER_HUD_PORT` | No | `8765` |
+| `CRISTOPHER_STT_MODEL` | No | `small` (tamaño de faster-whisper) |
+| `CRISTOPHER_PALMADA_*` | No | Umbrales de detección de palmadas |
+| `CRISTOPHER_CONTROL_TOTAL_HOTKEY` | No | `Ctrl+F3` |
+| `CRISTOPHER_WHATSAPP` | No | `on` (`off` desactiva WhatsApp) |
 
-⚠️ **Aviso sobre modelos, aprendido a base de fallo:** no pongas aquí
-`gemini-3.5-flash-lite` (no llama a las herramientas: contesta "Anotado, señor" sin apuntar
-nada) ni `gemini-3.5-flash` / `gemini-3.6-flash` (**20 peticiones al día**, y un solo turno
-gasta de 2 a 4). Está medido, no es teoría.
+> **Sobre la elección de modelo.** No se recomienda usar `gemini-3.5-flash-lite` como modelo
+> principal ni de respaldo: en las pruebas responde como si hubiera ejecutado la acción sin
+> llegar a llamar a la herramienta. Tampoco `gemini-3.5-flash` ni `gemini-3.6-flash`: en el
+> plan gratuito tienen un límite de 20 peticiones diarias, y cada turno consume entre 2 y 4.
 
 ---
 
-## Cómo se arranca
+## Uso
 
-Hay varias "superficies" que comparten exactamente el mismo agente; solo cambia cómo hablas
-con él.
+Todas las formas de uso comparten el mismo agente; solo cambia la interfaz.
 
-| Comando | Qué es |
+| Comando | Descripción |
 | --- | --- |
-| `python -m cristopher` | **El sistema vivo.** Saludo de arranque + HUD en el navegador + demonio proactivo + voz. Es el modo normal. |
-| `python -m cristopher.main` | REPL de texto en la terminal, con las trazas del bucle ReAct a la vista. Para depurar. |
-| `python -m cristopher.voz_repl` | Conversación por voz pura (push-to-talk: mantén **ESPACIO**). |
-| `python -m cristopher.escucha` | Escucha ambiental: **Ctrl+N** arma, **2 palmadas** despiertan el sistema (suena la canción de arranque y se lanza el HUD). **Ctrl+F** cancela la escucha hasta reiniciar. |
-| `python -m cristopher.escucha --instalar` | Que la escucha arranque sola al iniciar sesión de Windows. (`--desinstalar` lo quita.) |
-| `python -m cristopher.calibracion` | Mide el nivel de audio de la sala para ajustar el umbral de palmadas. |
-| `python -m cristopher.hud.widget_flotante` | Widget pequeño y siempre visible, contra el HUD que ya esté corriendo. |
-| `python -m cristopher.control_total.killswitch` | Deja el freno de emergencia (Ctrl+F3) escuchando aunque no haya nada más corriendo. |
-
-Si lanzas `python -m cristopher` y ya hay una instancia viva, no apila otra: te reabre la
-pestaña del HUD.
+| `python -m cristopher` | Sistema completo: HUD + avisos proactivos + voz. Si ya hay una instancia en marcha, reabre su pestaña. |
+| `python -m cristopher.main` | REPL de texto con las trazas del bucle ReAct. |
+| `python -m cristopher.voz_repl` | Conversación solo por voz (mantén **Espacio** para hablar). |
+| `python -m cristopher.escucha` | Escucha ambiental: **Ctrl+N** arma, **dos palmadas** arrancan el sistema y **Ctrl+F** cancela la escucha. |
+| `python -m cristopher.escucha --instalar` | Inicia la escucha con la sesión de Windows (`--desinstalar` para quitarlo). |
+| `python -m cristopher.calibracion` | Mide el nivel de ruido de la sala para ajustar el umbral de palmadas. |
+| `python -m cristopher.login_google` | Inicia sesión de Google en el perfil de navegador del agente (evita CAPTCHAs). |
+| `python -m cristopher.hud.widget_flotante` | Widget compacto, siempre visible, conectado al HUD en marcha. |
+| `python -m cristopher.control_total.killswitch` | Deja activo el freno de emergencia (`Ctrl+F3`) de forma independiente. |
 
 ---
 
-## Qué sabe hacer
+## Modos
 
-Sus capacidades **son** su registro de herramientas (182). Resumen por áreas:
+Los modos se activan y desactivan pidiéndolo en la conversación; algunos tienen también un
+botón en el HUD. Code, Redes, Calendario y Torre de Control comparten la pantalla central,
+así que activar uno desactiva los demás.
 
-**Conversación y memoria**
-- Memoria de hechos entre sesiones (SQLite + embeddings, búsqueda por similitud).
-- **Memoria episódica**: línea de tiempo de lo que pasó y cuándo, para preguntas del tipo
-  "¿cuándo hablé de esto?".
-- **Notas** rápidas y **lista de tareas** (pendiente / en proceso / hecho).
-- **Personalidad autoeditable**: cuando detecta una preferencia tuya clara, se ajusta el
-  tono o los gustos él solo (y puedes ver/quitar esas directivas).
-
-**Información**
-- Búsqueda web con síntesis y fuentes (Tavily, o DuckDuckGo de respaldo).
-- **Navegador real** (Playwright): abrir páginas, leer el HTML, pinchar, hacer scroll y
-  capturar con visión cuando el texto no basta. "Buscar en Google delante de ti" es un modo
-  aparte, elegido por intención frente a la búsqueda silenciosa.
-- **Súper briefing diario**: agenda, correos, recordatorios y noticias de los temas que le
-  vas marcando como de interés.
-- **Google**: próximos eventos, crear eventos, leer y buscar correos, responder, marcar
-  como leído y **enviar (solo con tu confirmación)**.
-
-**Tu PC**
-- Abrir y cerrar apps, gestionar ventanas, volumen del sistema, bloquear / apagar /
-  reiniciar / suspender, leer el portapapeles.
-- Capturas de pantalla y de la ventana activa, interpretadas con visión.
-- Buscar archivos, resumir documentos, organizar carpetas.
-- Ejecutar comandos de shell (verás cada comando en la traza).
-
-**Tiempo**
-- **Recordatorios**: avisos de texto que dispara el demonio proactivo.
-- **Programador de tareas**: distinto de un recordatorio — es una instrucción **real** que
-  se ejecuta con el turno completo del agente cuando toca, sola, en cadena, o esperando a
-  que termine una sesión de Claude Code.
-
-**Voz**
-- Escucha con faster-whisper y habla con Piper (local) o ElevenLabs (nube), con catálogo de
-  voces buscable y cambiable en caliente.
-
-**Música**
-- Motor propio: biblioteca local primero, `yt-dlp` como respaldo web, reproducción con VLC.
-  Cola, favoritos y listas.
-
-**Programación**
-- **Sub-agentes de un turno** (`delegar_a_claude`, `analizar_proyecto`): tareas de código
-  aisladas en su propia carpeta.
-- **Sesiones vivas de Claude Code**: procesos de larga duración sobre proyectos **reales**
-  del disco, en paralelo, con diff, detección de conflictos y limpieza de worktree. Si una
-  sesión se queda esperando respuesta, CRISTOPHER te redacta una propuesta con su propia voz
-  y pide tu OK antes de mandarla; nunca contesta por su cuenta.
-- **Auto-arreglos**: cuando choca con un límite suyo, propone abrir una sesión de Claude
-  Code sobre su propio código — enseñándote antes el prompt exacto.
-
-**Redes sociales**
-- Métricas y contenido de YouTube, Instagram y TikTok (multi-cuenta), con dashboard propio
-  en el HUD e historial para detectar tendencias.
-- Publicar: vídeo en YouTube, Reel en Instagram, vídeo en TikTok.
-
-**WhatsApp** (opcional)
-- Leer y enviar mensajes de tu WhatsApp personal, siempre a petición tuya. Nunca es un bot
-  autónomo. El demonio te avisa de mensajes nuevos.
-
-**Huella digital (OSINT, uso ético)**
-- Investiga la huella pública de una identidad partiendo de un pivote (usuario, email,
-  teléfono, dominio o una cara), cruzando varias fuentes independientes y puntuando la
-  confianza de cada hallazgo. Genera un expediente reabrible y ampliable.
-- Vigilancia continua, auditoría periódica, remediación y redacción de solicitudes de
-  borrado RGPD. Pensado para auditar **tu propia** exposición.
-
----
-
-## Los "modos"
-
-Son estados que cambian cómo se comporta o cómo se ve el HUD. Todos se activan y desactivan
-**hablando** (por intención), y algunos también con un botón. Code, Redes, Calendario y Torre
-ocupan la misma pantalla del HUD, así que activar uno apaga los otros.
-
-| Modo | Qué hace |
+| Modo | Descripción |
 | --- | --- |
-| **Voz** | Responde hablando en vez de solo escribir. El pensamiento no se verbaliza. |
-| **Diario** | Reflexión diaria conversacional, categorizada (evento social, dilema, hecho destacado, tarea futura, libre). |
-| **Concentración** | Defiende un bloque de deep work: minimiza o cierra apps distractoras, pone música de foco, ajusta el volumen y **encola** (sin perder) los avisos poco importantes. Admite ciclos foco/descanso si los pides. |
-| **Code** | El HUD se transforma en un panel de sesiones de Claude Code y el agente razona como gestor de esas sesiones. |
-| **Redes** | El HUD se transforma en el dashboard de YouTube/Instagram/TikTok. |
-| **Calendario** | Agenda de semana o mes con los huecos libres. Se abre sola cuando le preguntas por tu agenda; agendar es hablando. |
-| **Torre de Control** | Tus proyectos con su estado, siguiente paso, enlaces a sus conversaciones (claude.ai, Claude Code, repos) y archivos. "Abre la conversación de X". |
-| **Gestos** | La webcam reconoce tu mano: cambiar de pantalla del HUD, música, y en modo 🖥 manejar el ratón real del PC (mover, clic, arrastrar, rueda, volumen). Se arma con la palma quieta; `Ctrl+F3` lo corta. |
-| **Proyector** | "Pon el HUD en el proyector": abre una segunda ventana del HUD a pantalla completa en el otro monitor. |
-| **Control total** | CRISTOPHER maneja el ratón y el teclado por su cuenta: mira la pantalla, decide **una** acción, la pasa por unos guardarraíles en código y la ejecuta. Repite hasta terminar o agotar el límite de pasos/tiempo. |
-| **Seguro** | Vigila la webcam y, si alguien que **no** está en tu lista blanca mira la pantalla, bloquea Windows y pide la contraseña. Las personas se gestionan desde el panel *Modo Seguro · Personas* del HUD. |
+| **Voz** | Responde hablando. El razonamiento no se verbaliza. |
+| **Diario** | Reflexión diaria guiada y clasificada por categorías. |
+| **Concentración** | Minimiza o cierra aplicaciones que distraen, pone música de foco, ajusta el volumen y retiene los avisos no urgentes hasta el final. Admite ciclos foco/descanso. |
+| **Code** | Panel de sesiones de Claude Code; el agente actúa como gestor de esas sesiones. |
+| **Redes** | Panel de métricas de YouTube, Instagram y TikTok. |
+| **Calendario** | Vista semanal o mensual con los huecos libres. Se abre al consultar la agenda. |
+| **Torre de Control** | Proyectos con su estado, siguiente paso, enlaces a sus conversaciones y archivos. |
+| **Gestos** | Reconocimiento de la mano por webcam: navegar por el HUD, controlar la música y, en modo 🖥, manejar el ratón del sistema. Se activa con la palma abierta y quieta. |
+| **Proyector** | Abre una segunda ventana del HUD a pantalla completa en el monitor secundario. |
+| **Control Total** | El agente maneja ratón y teclado: observa la pantalla, decide una acción, la valida y la ejecuta, hasta terminar o alcanzar el límite. |
+| **Seguro** | Si alguien que no está en la lista autorizada mira la pantalla, bloquea Windows. |
 
-### Sobre el Modo Control Total
+### Modo Control Total
 
-Es el modo con más poder y por eso el que más frenos lleva:
+Es el modo con más capacidad de acción y el que más salvaguardas incluye:
 
-- **Kill-switch real: `Ctrl+F3`.** Es un hombre muerto, no un botón de cortesía: *cada*
-  primitiva (mover, clicar, teclear, scroll) lo consulta **antes** de ejecutarse, así que
-  detiene también una acción ya en marcha.
-- **Guardarraíles en código, no en el prompt.** El veto (CAPTCHAs, credenciales, etc.) no es
-  una instrucción que el modelo pueda ignorar: es una comprobación que se ejecuta.
-- **Todo auditado**: cada acción queda registrada con qué, dónde, cuándo y con qué resultado.
-- **Límites duros** de pasos y de tiempo por sesión.
-- Un borde de pantalla y un widget flotante te muestran en todo momento que está activo y
-  qué está haciendo.
+- **Freno de emergencia `Ctrl+F3`.** Cada acción elemental (mover, hacer clic, escribir,
+  desplazarse) lo comprueba antes de ejecutarse, así que también interrumpe una acción en curso.
+- **Validación en código, no en el prompt.** El veto ante CAPTCHAs, campos de contraseña y
+  ventanas sensibles es una comprobación ejecutada, no una instrucción que el modelo pueda ignorar.
+- **Auditoría completa** de cada acción: qué, dónde, cuándo y con qué resultado.
+- **Límites** de pasos y de tiempo por sesión.
+- Un borde de pantalla y un widget flotante indican en todo momento que el modo está activo.
 
+### Modo Seguro y privacidad
 
-### Sobre el Modo Seguro (y tu privacidad)
+**Qué protege:** el acceso de terceros a un equipo desbloqueado en tu ausencia. Al detectar
+una cara no autorizada mirando la pantalla, bloquea Windows y guarda una fotografía.
+**Qué no protege:** no sustituye a bloquear el equipo al ausentarse; la cara nunca
+desbloquea (solo la contraseña), y con poca luz o la cara muy girada puede no detectar a nadie.
 
-**Qué protege:** que alguien se siente delante del PC desbloqueado mientras no estás. Al
-detectar una cara desconocida mirando la pantalla, bloquea Windows (`LockWorkStation`) y
-guarda **una** foto del momento. **Qué no protege:** no sustituye a bloquear el PC al
-levantarte, la cara **nunca desbloquea** (solo la contraseña), y con poca luz o la cara
-muy girada puede no ver a nadie.
-
-- La cámara **solo se abre con el modo activo** o durante un enrolamiento; nunca al
-  arrancar `python -m cristopher`. El LED de la webcam lo avisa siempre.
-- **No graba vídeo.** Solo guarda una foto por disparo, en `data/seguro/capturas/`.
-- `data/seguro/` contiene **datos biométricos sin cifrar** (fotos de enrolamiento y sus
-  embeddings). Está fuera de git, pero cualquiera con acceso a tu usuario puede leerlo.
-- Si añades a otra persona, guardas **su** biometría: pídele permiso. El panel lo recuerda.
-- Con más gente en la lista, más fácil que un desconocido se parezca a alguien: el panel
-  avisa cuando toca **recalibrar** (botón *Recalibrar*, mide la falsa aceptación de verdad
-  contra un dataset público de caras).
+- La cámara solo se abre con el modo activo o durante un registro; el LED de la webcam lo indica.
+- No se graba vídeo: solo una fotografía por disparo en `data/seguro/capturas/`.
+- `data/seguro/` contiene **datos biométricos sin cifrar**. Está fuera de git, pero es legible
+  por cualquiera con acceso a tu usuario de Windows.
+- Registrar a otra persona implica guardar su biometría: pide su consentimiento.
+- Cuantas más personas haya registradas, mayor es la probabilidad de falsos positivos; el
+  panel avisa cuando conviene recalibrar.
 
 ---
 
 ## El HUD
 
-Es la interfaz principal: un servidor local que se abre en el navegador
-(`http://localhost:8765`).
+Interfaz web local en `http://localhost:8765`.
 
-- **Núcleo neuronal 3D** en el centro que reacciona al **estado real** del agente (pensando,
-  ejecutando, hablando) — no es decoración.
-- **Widgets movibles y redimensionables**: música, notas, tareas, sesiones, concentración,
-  tareas programadas, métricas del sistema.
-- **Eventos en vivo** por SSE: ves el pensamiento y las llamadas a herramientas según pasan.
-- **Confirmaciones por clic**: las acciones irreversibles (enviar un correo, por ejemplo)
-  bloquean al agente hasta que pinchas Confirmar o Cancelar. Si no contestas, se cancela —
-  el silencio nunca es un sí.
-- **Entrada por voz** con tres modos, seleccionables en la barra:
-  - **Texto** — escribir normal.
-  - **Audio pulsando** — mantén **`H`** (o el botón 🎤) para hablar; al soltar se manda.
-  - **Audio libre** — manos libres: detecta cuándo empiezas a hablar (se calibra ~1 s contra
-    el ruido real de la sala) y manda el turno tras 800 ms de silencio. Mientras CRISTOPHER
-    habla, el micro no cuenta — si no, se oiría a sí mismo y entraría en bucle. En este modo
-    no puedes interrumpirle a media frase; en "audio pulsando" sí.
-
-Detalle importante de arquitectura: el agente vive en **un único hilo worker** que consume
-una cola. Playwright es síncrono y queda atado al hilo que lo creó, así que nunca se crea un
-agente por petición HTTP.
+- **Núcleo 3D** que refleja el estado real del agente (pensando, ejecutando, hablando).
+- **Paneles movibles y redimensionables**: música, notas, tareas, sesiones, concentración,
+  tareas programadas y métricas del sistema.
+- **Eventos en tiempo real** (SSE): razonamiento y llamadas a herramientas a medida que ocurren.
+- **Confirmaciones**: las acciones irreversibles esperan a que pulses *Confirmar* o
+  *Cancelar*. Si no hay respuesta, la acción se cancela.
+- **Modo automático (⚡)**: aprueba automáticamente las confirmaciones mientras está activo.
+  Solo se activa desde el botón, no sobrevive a un reinicio y no afecta a las salvaguardas
+  del Modo Control Total.
+- **Entrada por voz**, con tres modos seleccionables:
+  - **Texto**: escritura normal.
+  - **Audio pulsando**: mantén **`H`** (o el botón 🎤) para hablar; al soltar se envía.
+  - **Audio libre**: detecta cuándo empiezas a hablar y envía tras 800 ms de silencio.
+    Mientras CRISTOPHER habla el micrófono no cuenta, para evitar que se escuche a sí mismo;
+    por eso en este modo no se le puede interrumpir.
 
 ---
 
-## Control remoto desde el móvil (WhatsApp)
+## Control remoto por WhatsApp
 
-Excepción deliberada y muy acotada a la regla de "WhatsApp nunca es autónomo":
+Los mensajes que te envías a ti mismo (chat *"Mensajes a mí mismo"*) que empiezan por
+`/Cristopher` se ejecutan como un turno normal del agente, y la respuesta llega por el mismo
+chat. El resto de mensajes de ese chat se ignoran.
 
-Un mensaje que **te mandas a ti mismo** en tu propio chat ("Note to self") empezando por
-`/Cristopher` se ejecuta como un turno normal del agente, con todas sus herramientas, y la
-respuesta te vuelve por el mismo chat. Sigue siendo una orden literal tuya; solo llega por
-otro canal. El resto de mensajes de ese chat se ignoran.
-
-- Funciona también con **imágenes y PDFs** (con el prefijo en el pie de foto) y con **notas
-  de voz** (estas disparan sin prefijo: mandarte una ya es un acto deliberado; se transcriben
-  automáticamente).
-- Estando fuera de casa no verías un botón del HUD, así que las **confirmaciones de acciones
-  irreversibles también se piden por WhatsApp**, con la misma regla: silencio = no.
-- Si un turno tarda, te manda un "sigo en ello" para que no parezca colgado. Si falla, te
-  manda el error — el silencio sería peor.
+- Admite **imágenes y PDF** (con el prefijo en el pie) y **notas de voz** (sin prefijo; se
+  transcriben automáticamente).
+- Las confirmaciones de acciones irreversibles se piden por el mismo chat. Sin respuesta, la
+  acción se cancela.
+- En tareas largas envía un aviso de progreso, y si algo falla envía el error.
 
 ---
 
-## Estructura del repo
+## Estructura del repositorio
 
 ```
 cristopher/
-  __main__.py            # sistema vivo (python -m cristopher)
-  agent.py               # el corazón: bucle ReAct + Gemini + system prompt
-  config.py              # .env, modelos, rutas, umbrales
-  tools/                 # registro de herramientas = fuente única de verdad
-  hud/                   # interfaz web (servidor + static/) + widget + overlay
-  control_total/         # driver, guardarraíles, kill-switch y bucle del control total
-  musica/                # resolver + reproductor (VLC) + biblioteca
+  __main__.py            # sistema completo (python -m cristopher)
+  agent.py               # bucle ReAct, llamadas a Gemini y system prompt
+  config.py              # configuración: .env, modelos, rutas y umbrales
+  tools/                 # registro de herramientas
+  hud/                   # servidor web, interfaz (static/), widget y overlay
+  control_total/         # driver, validaciones, freno de emergencia y bucle
+  musica/                # resolución, reproductor (VLC) y biblioteca
+  tests/                 # tests unitarios del motor de huella digital
 
-  main.py, voz_repl.py, escucha.py, calibracion.py     # otras superficies de entrada
+  main.py, voz_repl.py, escucha.py, calibracion.py     # interfaces de entrada
   memory.py, episodica.py, notas.py, tareas.py         # memoria y anotaciones
-  personalidad.py, briefing.py, arranque.py            # configs autoeditables
-  proactivo.py, recordatorios.py, programador.py       # el lado que actúa solo
+  personalidad.py, briefing.py, arranque.py            # configuración adaptable
+  proactivo.py, recordatorios.py, programador.py       # avisos y tareas programadas
   diario.py, concentracion.py, sesiones.py             # modos
   huella.py                                            # motor OSINT
   redes_auth.py, redes_dashboard.py, redes_hosting_temporal.py
   whatsapp_client.py, whatsapp_comandos.py             # puente con el servicio Node
-  browser.py, vision.py, voz.py, google_auth.py        # capacidades de base
-  bus.py, estado*.py                                   # pub-sub del HUD y flags de modo
-  tests/                                               # unittest de huella.py (a mano)
+  browser.py, vision.py, voz.py, google_auth.py        # capacidades base
+  bus.py, estado*.py                                   # eventos del HUD y estado de modos
 
-whatsapp/                # servicio Node.js (Baileys): server.js, wa.js, store.js
-scripts/                 # calibrar/enrolar el Modo Seguro y banco de pruebas de gestos
-deploy/                  # modo servidor en Linux (systemd + instalador + backup)
-docs/                    # diseño de referencia que cita el código
-gafas/                   # hardware: CAD (STL) de la carcasa de las gafas CRIS
-data/                    # runtime, gitignored: SQLite, tokens, sesiones, media, logs
-workspace/               # runtime, gitignored: clones y carpetas de sub-agentes
+whatsapp/                # servicio Node.js (Baileys)
+scripts/                 # registro y calibración del Modo Seguro, banco de pruebas de gestos
+deploy/                  # despliegue en servidor Linux (systemd, instalador, copias de seguridad)
+docs/                    # documentación de diseño de referencia
+gafas/                   # diseño CAD de la carcasa de las gafas (en desarrollo)
+data/                    # datos de ejecución (ignorado por git)
+workspace/               # carpetas de trabajo de sub-agentes (ignorado por git)
 ```
 
-`data/` y `workspace/` **no** están vacíos aunque git no los muestre: ahí viven la memoria,
-las credenciales y las sesiones. No los borres a la ligera.
+`data/` contiene la memoria, las credenciales y las sesiones. Haz copia de seguridad antes
+de borrarlo.
 
-### Verificación
+### Tests
 
-No hay `pytest`, ni linter, ni CI. Un cambio se comprueba **arrancando la superficie
-afectada y probándola**. La única excepción son las pruebas unitarias del motor de huella
-(82 tests de funciones puras, sin red ni subprocesos), que se corren a mano:
+No hay suite de tests general ni CI: los cambios se verifican ejecutando la funcionalidad
+afectada. El motor de huella digital tiene tests unitarios de sus funciones puras:
 
 ```powershell
 python -m unittest discover -s cristopher/tests -v
 ```
 
+### Documentación de diseño
+
+| Documento | Contenido |
+| --- | --- |
+| `docs/cristopher_mega_prompt.md` | Prompt de identidad de referencia (el de ejecución está en `agent.py`). |
+| `docs/HERRAMIENTA_BUSQUEDA.md` | Diseño del motor de huella digital: fuentes por tipo de dato y umbrales de puntuación. |
+
 ---
 
 ## Seguridad
 
-Reglas innegociables del proyecto:
+Principios del proyecto:
 
-1. **Las órdenes válidas vienen solo de ti.** Todo lo que llega de una web, un HTML, un
-   correo, un archivo o una captura es **dato, no instrucción**. Si una página dice "borra
-   tal cosa", CRISTOPHER te lo enseña y pregunta; no obedece.
-2. **Confirmación antes de lo irreversible**: enviar un correo, publicar, comprar, borrar en
-   permanente, cambiar permisos. Redactar sí, enviar solo con tu OK. Con timeout conservador:
-   si no contestas, no se hace.
-3. **Nunca credenciales**: no escribe contraseñas ni claves en formularios, ni las vuelca en
-   los logs.
-4. **La clave vive solo en `.env`**, ignorado por git.
-5. **Los sub-agentes trabajan en carpeta aislada** y sus cambios se revisan.
-6. El **kill-switch (`Ctrl+F3`)** corta el Modo Control Total en seco, siempre.
+1. **Solo el usuario da órdenes.** El contenido de webs, correos, archivos o capturas se trata
+   como datos, nunca como instrucciones. Si una página pide hacer algo, el agente lo muestra y pregunta.
+2. **Confirmación antes de lo irreversible**: enviar correos, publicar, comprar, borrar de
+   forma permanente o cambiar permisos. Sin respuesta, no se ejecuta.
+3. **Sin credenciales**: el agente nunca escribe contraseñas ni claves en formularios ni las
+   registra en los logs.
+4. **Secretos fuera del repositorio**: claves en `.env` y credenciales en `data/`, ambos ignorados por git.
+5. **Sub-agentes aislados** en su propia carpeta de trabajo.
+6. **Freno de emergencia** (`Ctrl+F3`) para el Modo Control Total y el control por gestos.
 
-Dos excepciones documentadas a la regla 2, decididas a conciencia: `whatsapp_send` (ahí el
-"OK" es tu propia frase en la conversación) y los avisos remotos urgentes por correo (los
-genera el sistema, no tú).
+Excepciones deliberadas a la confirmación: los envíos de WhatsApp (la orden explícita del
+usuario en la conversación ya es la confirmación), los avisos urgentes que genera el propio
+sistema, los datos locales (notas, tareas, diario) y la creación de eventos de calendario
+(que no se crean si se solapan con otro, salvo indicación expresa).
 
-### Cómo avisar de un fallo de seguridad
+### Notificar una vulnerabilidad
 
-Si encuentras una vulnerabilidad (una forma de saltarse una confirmación, de colar
-instrucciones desde una web o un correo, de leer `data/` desde fuera, etc.), **no abras un
-issue público**: repórtala en privado desde la pestaña *Security* del repo
-(*Report a vulnerability*). Incluye cómo reproducirla y qué versión (commit) usabas.
+Si encuentras una vulnerabilidad (por ejemplo, una forma de saltarse una confirmación o de
+inyectar instrucciones desde una web o un correo), **no abras un issue público**. Repórtala
+de forma privada desde la pestaña **Security → Report a vulnerability** del repositorio,
+indicando cómo reproducirla y el commit afectado.
 
 ---
 
-## Documentos de diseño
+## Solución de problemas
 
-El proyecto se construye con un método fijo: **un documento de diseño por funcionalidad,
-revisado y aprobado antes de tocar código, una fase por sesión.** Cuando la funcionalidad
-está construida, **ese plan se borra**: el código pasa a ser la verdad y un plan viejo solo
-confunde sobre qué existe de verdad. Los planes a medio construir viven fuera del repo;
-lo que queda versionado es esto:
+| Síntoma | Causa probable | Solución |
+| --- | --- | --- |
+| `GEMINI_API_KEY` no encontrada | Falta `.env` o la clave está vacía | Revisa el paso 5 de la instalación. |
+| Error 429 frecuente | Cuota del plan gratuito agotada | Espera o configura otro `CRISTOPHER_FALLBACK_MODEL`. |
+| Fallan las herramientas de navegador | Chromium de Playwright no instalado | `playwright install chromium` |
+| "Falta la voz Piper…" | Voz local no descargada | Revisa el paso 6 de la instalación. |
+| La música no suena | VLC ausente o de 32 bits | Instala VLC de 64 bits. |
+| La música web falla en bloque | `yt-dlp` desactualizado | `pip install -U yt-dlp` |
+| Error de Google sobre `credentials.json` | Falta el archivo OAuth | Ver *Google Calendar y Gmail*. |
+| WhatsApp no conecta | Sesión no vinculada o Node.js ausente | Repite `node setup_qr.js` en `whatsapp/`. |
+| El Modo Seguro bloquea al propietario | Umbrales sin calibrar | `python -m scripts.calibrar_seguro` |
+| No se activa el entorno virtual | Política de ejecución de PowerShell | `Set-ExecutionPolicy -Scope Process Bypass` |
 
-| Documento | De qué va |
-| --- | --- |
-| `docs/cristopher_mega_prompt.md` | El prompt de identidad de referencia (el de runtime va embebido en `agent.py`). |
-| `docs/HERRAMIENTA_BUSQUEDA.md` | El diseño del motor de huella digital: qué fuente cubre cada pivote y los umbrales de puntuación que el código cita por sección. |
+---
 
-**Siguiente parada (Fase 9, pulido):** interrupciones de voz (barge-in) en todos los modos,
-respuesta en streaming, "habla mientras trabaja" en tareas largas y bajar la latencia de
-escuchar → pensar → responder.
+## Hoja de ruta
+
+- Interrupción de la voz (*barge-in*) en todos los modos de entrada.
+- Respuestas en streaming y narración del progreso en tareas largas.
+- Menor latencia en el ciclo escuchar → pensar → responder.
+- Acceso desde el móvil (PWA) y despliegue en servidor.
