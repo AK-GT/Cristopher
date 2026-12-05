@@ -14,7 +14,8 @@ control del PC) corre local.
 
 > **Estado:** en vivo y en uso diario. Las 8 fases originales + la puesta en vivo están
 > cerradas; encima se han construido varias extensiones (modo diario, concentración,
-> agentes, memoria episódica, huella digital, redes sociales, control total). No hay
+> agentes, memoria episódica, huella digital, redes sociales, control total, calendario,
+> Torre de Control, gestos con la mano, Modo Seguro y HUD en proyector). No hay
 > suite de tests automatizada: la verificación es manual, arrancando y probando.
 
 ---
@@ -64,7 +65,7 @@ Cada vez que le dices algo, CRISTOPHER da vueltas a este bucle (se llama **ReAct
 Tres ideas que explican casi todo el proyecto:
 
 - **Una sola fuente de verdad para sus capacidades.** Todas las herramientas viven en un
-  registro único (`cristopher/tools/__init__.py`, ~147 herramientas). De esa lista salen a
+  registro único (`cristopher/tools/__init__.py`, 182 herramientas). De esa lista salen a
   la vez lo que Gemini "ve" que puede llamar, el despachador que las ejecuta y la
   enumeración que aparece en su prompt. Por eso, si le preguntas qué sabe hacer, no puede
   inventárselo.
@@ -301,7 +302,8 @@ Sus capacidades **son** su registro de herramientas (~147). Resumen por áreas:
 ## Los "modos"
 
 Son estados que cambian cómo se comporta o cómo se ve el HUD. Todos se activan y desactivan
-**hablando** (por intención), y algunos también con un botón.
+**hablando** (por intención), y algunos también con un botón. Code, Redes, Calendario y Torre
+ocupan la misma pantalla del HUD, así que activar uno apaga los otros.
 
 | Modo | Qué hace |
 | --- | --- |
@@ -309,7 +311,11 @@ Son estados que cambian cómo se comporta o cómo se ve el HUD. Todos se activan
 | **Diario** | Reflexión diaria conversacional, categorizada (evento social, dilema, hecho destacado, tarea futura, libre). |
 | **Concentración** | Defiende un bloque de deep work: minimiza o cierra apps distractoras, pone música de foco, ajusta el volumen y **encola** (sin perder) los avisos poco importantes. Admite ciclos foco/descanso si los pides. |
 | **Code** | El HUD se transforma en un panel de sesiones de Claude Code y el agente razona como gestor de esas sesiones. |
-| **Redes** | El HUD se transforma en el dashboard de YouTube/Instagram/TikTok. (Excluyente con el modo Code.) |
+| **Redes** | El HUD se transforma en el dashboard de YouTube/Instagram/TikTok. |
+| **Calendario** | Agenda de semana o mes con los huecos libres. Se abre sola cuando le preguntas por tu agenda; agendar es hablando. |
+| **Torre de Control** | Tus proyectos con su estado, siguiente paso, enlaces a sus conversaciones (claude.ai, Claude Code, repos) y archivos. "Abre la conversación de X". |
+| **Gestos** | La webcam reconoce tu mano: cambiar de pantalla del HUD, música, y en modo 🖥 manejar el ratón real del PC (mover, clic, arrastrar, rueda, volumen). Se arma con la palma quieta; `Ctrl+F3` lo corta. |
+| **Proyector** | "Pon el HUD en el proyector": abre una segunda ventana del HUD a pantalla completa en el otro monitor. |
 | **Control total** | CRISTOPHER maneja el ratón y el teclado por su cuenta: mira la pantalla, decide **una** acción, la pasa por unos guardarraíles en código y la ejecuta. Repite hasta terminar o agotar el límite de pasos/tiempo. |
 | **Seguro** | Vigila la webcam y, si alguien que **no** está en tu lista blanca mira la pantalla, bloquea Windows y pide la contraseña. Las personas se gestionan desde el panel *Modo Seguro · Personas* del HUD. |
 
@@ -419,6 +425,10 @@ cristopher/
   tests/                                               # unittest de huella.py (a mano)
 
 whatsapp/                # servicio Node.js (Baileys): server.js, wa.js, store.js
+scripts/                 # calibrar/enrolar el Modo Seguro y banco de pruebas de gestos
+deploy/                  # modo servidor en Linux (systemd + instalador + backup)
+docs/                    # diseño de referencia que cita el código
+pulsera/, gafas/         # hardware: CAD (OpenSCAD/STL) del brazalete y las gafas CRIS
 data/                    # runtime, gitignored: SQLite, tokens, sesiones, media, logs
 workspace/               # runtime, gitignored: clones y carpetas de sub-agentes
 ```
@@ -465,15 +475,14 @@ genera el sistema, no tú).
 El proyecto se construye con un método fijo: **un documento de diseño por funcionalidad,
 revisado y aprobado antes de tocar código, una fase por sesión.** Cuando la funcionalidad
 está construida, **ese plan se borra**: el código pasa a ser la verdad y un plan viejo solo
-confunde sobre qué existe de verdad. Lo que queda en el repo es esto:
+confunde sobre qué existe de verdad. Los planes a medio construir viven fuera del repo;
+lo que queda versionado es esto:
 
 | Documento | De qué va |
 | --- | --- |
 | `CLAUDE.md` | Las reglas de trabajo, las decisiones de arquitectura y el *porqué* de cada pieza. **Manda sobre todo lo demás.** |
 | `docs/cristopher_mega_prompt.md` | El prompt de identidad de referencia (el de runtime va embebido en `agent.py`). |
 | `docs/HERRAMIENTA_BUSQUEDA.md` | El diseño del motor de huella digital: qué fuente cubre cada pivote y los umbrales de puntuación que el código cita por sección. |
-| `docs/planes/` | Planes vivos, a medio construir: `nube.md` (Cristopher en la nube) y `gafas.md` (Gafas CRIS). |
-| `docs/modelos_gratis.md` | Informe: alternativas gratuitas a Gemini como cerebro (Groq, Ollama, Antigravity). |
 
 **Siguiente parada (Fase 9, pulido):** interrupciones de voz (barge-in) en todos los modos,
 respuesta en streaming, "habla mientras trabaja" en tareas largas y bajar la latencia de
